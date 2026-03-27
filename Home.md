@@ -7,6 +7,29 @@
 [![GitHub stars](https://img.shields.io/github/stars/navaranjithsai/MailVoyage)](https://github.com/navaranjithsai/MailVoyage/stargazers)
 [![Docker](https://img.shields.io/badge/Docker-Hub-2496ED?logo=docker)](https://hub.docker.com/r/navaranjithsai/mailvoyage)
 
+
+## Recent Commits
+
+<div align="center">
+
+<picture>
+  <source
+    srcset="https://github-commits-card.navaranjith-sai1234.workers.dev/?theme=dark&repo=MailVoyage&u=navaranjithsai&count=3"
+    media="(prefers-color-scheme: dark)"
+  />
+  <source
+    srcset="https://github-commits-card.navaranjith-sai1234.workers.dev/?u=navaranjithsai&repo=MailVoyage&theme=light"
+    media="(prefers-color-scheme: light), (prefers-color-scheme: no-preference)"
+  />
+  <img src="https://github-commits-card.navaranjith-sai1234.workers.dev/?u=navaranjithsai&repo=MailVoyage&theme=dark" alt="GitHub Commits Card Demo" />
+</picture>
+
+<br/>
+</div>
+<br/>
+
+---
+
 ## Overview
 
 MailVoyage provides a clean **unified inbox** across multiple email providers with a strong emphasis on **user safety and privacy**:
