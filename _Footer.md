@@ -1,0 +1,3 @@
+---
+
+![MailVoyage](https://img.shields.io/badge/⛵%20MailVoyage-Privacy--First%20Email%20Client-222222?style=for-the-badge)  [![GitHub](https://img.shields.io/badge/GitHub-MailVoyage-181717?style=for-the-badge&logo=github)](https://github.com/navaranjithsai/MailVoyage)  [![Issues](https://img.shields.io/badge/Issues-Report-red?style=for-the-badge&logo=github)](https://github.com/navaranjithsai/MailVoyage/issues)  [![License](https://img.shields.io/badge/License-AGPL--3.0-blue?style=for-the-badge)](https://github.com/navaranjithsai/MailVoyage/blob/main/LICENSE)  ![Tech4File](https://img.shields.io/badge/Tech4File-Official%20Project-black?style=for-the-badge)
