@@ -40,9 +40,27 @@ MailVoyage provides a clean **unified inbox** across multiple email providers wi
 - Real-time updates via WebSockets.
 - Excellent self-hosting options: Docker (pre-built images), Docker Compose, and Vercel serverless.
 
-**Latest Release:** v2026.2.3 (March 2026) — CalVer versioning (YYYY.M.BUILD)
+**Latest Release:** v2026.3.1 (March 2026) — CalVer versioning (YYYY.M.BUILD)
 
 **Repository:** [github.com/navaranjithsai/MailVoyage](https://github.com/navaranjithsai/MailVoyage)
+
+## Wiki Map
+
+Use this as the fast navigation index for all currently maintained pages.
+
+| Page | Purpose |
+|---|---|
+| [[About MailVoyage|About-MailVoyage]] | Product goals, audience, and philosophy |
+| [[System Overview|System-Overview]] | High-level architecture and data flow |
+| [[Frontend Architecture|Frontend-Architecture]] | Frontend components, state, and app structure |
+| [[Database Schema|Database-Schema]] | Database tables, relationships, and migration notes |
+| [[API Reference|API-Reference]] | Endpoint list and API behavior |
+| [[Environment Variables|Environment-Variables]] | Runtime and deployment configuration |
+| [[Email Setup|Email-Setup]] | Provider-by-provider IMAP/SMTP setup guide |
+| [[Deployment|Deployment]] | Docker, Compose, Vercel, CI/CD details |
+| [[Screenshots|Screenshots]] | Screenshot upload index and naming guidance |
+| [[Known Issues|Known-Issues]] | Current bugs, gaps, and tradeoffs |
+| [[Roadmap|Roadmap]] | Current and planned feature work |
 
 ## Key Features
 
@@ -88,6 +106,12 @@ cd api && npx knex migrate:latest && cd ..
 npm run dev
 ```
 
+Windows PowerShell version:
+
+```powershell
+Copy-Item api/.env.example api/.env
+```
+
 Open **http://localhost:5173/** and start your voyage!
 
 ### Using Docker (Recommended for Production)
@@ -98,8 +122,40 @@ docker run -d -p 80:80 navaranjithsai/mailvoyage:latest
 
 # Or use docker-compose for the full stack
 ```bash
-docker-compose -f docker-compose.prod.yml up -d
+docker compose -f docker-compose.prod.yml up -d
 ```
+
+## Screenshots
+
+Screenshots are organized by UI screen/flow so uploads stay simple and consistent.
+
+Use this path as base:
+
+- `MailVoyage.wiki/Screenshots/`
+
+Recommended folder structure:
+
+```text
+Screenshots/
+  Auth/
+  Dashboard/
+  Inbox/
+  Email-View/
+  Compose/
+  Drafts/
+  Sent/
+  Search/
+  Settings/
+  Mobile/
+  Theme-Light/
+  Theme-Dark/
+  Offline-Sync/
+  Notifications/
+  Errors/
+  Deployment/
+```
+
+See [[Screenshots|Screenshots]] for the current image index.
 
 ## Contributing
 
@@ -122,6 +178,7 @@ MailVoyage is built by the community, for the community. Contributions of **all 
 |---|---|
 | 📦 GitHub Repository | [github.com/navaranjithsai/MailVoyage](https://github.com/navaranjithsai/MailVoyage) |
 | 🐳 Docker Hub | [hub.docker.com/r/navaranjithsai/mailvoyage](https://hub.docker.com/r/navaranjithsai/mailvoyage) |
+| 📚 Wiki | [MailVoyage Wiki](https://github.com/navaranjithsai/MailVoyage/wiki) |
 | 🐛 Report an Issue | [GitHub Issues](https://github.com/navaranjithsai/MailVoyage/issues) |
 | 📜 License | [AGPL-3.0](https://github.com/navaranjithsai/MailVoyage/blob/main/LICENSE) |
 | 💬 Community | [r/MailVoyage](https://reddit.com/r/MailVoyage) |
