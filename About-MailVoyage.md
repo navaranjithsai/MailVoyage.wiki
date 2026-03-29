@@ -304,7 +304,7 @@ npm run dev
 | Area | Detail |
 |---|---|
 | Strict TypeScript typing | Expanding types across all modules |
-| Test coverage | Testing pipelines in development |
+| Test coverage expansion | Phase-based non-invasive baseline is live; expanding depth across contexts/services/routes |
 | Settings page | Expanding user configuration options |
 | Edge-case offline error handling | Improving resilience |
 
@@ -318,7 +318,7 @@ npm run dev
 |---|---|---|
 | **OAuth2 / XOAUTH2 Authentication** | Native OAuth2 flows for Gmail, Microsoft, Yahoo | Google and Microsoft are deprecating App Passwords — without OAuth2, connections WILL break |
 | **Two-Factor Authentication (2FA/MFA)** | TOTP-based (Google Authenticator, Authy) + backup recovery codes for MailVoyage account login | Essential for an app handling email credentials — protects user accounts from unauthorized access |
-| **Comprehensive Test Suite** | Unit tests (services, validation), integration tests (API flows), endpoint tests (Supertest) | Zero tests = zero confidence in releases. Required before any production recommendation |
+| **Comprehensive Test Depth** | Expand phase-based suites into broader unit, integration, and endpoint branch coverage | Baseline exists, but deeper regression confidence still requires wider module and route coverage |
 | **Rate Limiting** | Express rate limiter on auth and API endpoints | Open API without rate limiting is vulnerable to brute-force and DDoS |
 | **CSRF Protection** | Anti-CSRF tokens alongside HttpOnly JWT cookies | Cookie-based auth without CSRF tokens is a known vulnerability |
 | **Content Security Policy (CSP)** | Strict CSP headers for HTML email rendering | Prevents malicious scripts in received HTML emails from executing |
@@ -378,7 +378,7 @@ We believe in being honest about where we are. These are current limitations:
 |---|---|---|
 | No OAuth2 yet | Gmail/Microsoft users need App Passwords | 🔴 Top priority |
 | No 2FA/MFA on MailVoyage accounts | Account security depends solely on password strength | 🔴 Critical priority |
-| Test suite not yet written | No automated quality assurance | 🔴 In progress |
+| Test coverage breadth still expanding | Baseline suites exist, but not all contexts/services/routes are covered yet | 🟡 Ongoing expansion |
 | POP3 loses metadata | Fallback to POP3 loses folders, flags, UIDs | By design — IMAP is preferred |
 | Cache stores latest N emails only | Older emails pruned from cache (still on mail server) | Will add configurable limits |
 | ~13 Knex migrations not consolidated | Fresh installs have many migration files | Consolidation plan exists in TODO.md |

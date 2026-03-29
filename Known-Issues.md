@@ -249,12 +249,14 @@ The SW lifecycle handles updates correctly, but there's no user-facing "new vers
 
 ## Technical debt
 
-### No automated tests
+### Test coverage breadth is still expanding
 
 **Severity:** 🟡 Medium
-**Files:** Root `package.json` (test script is placeholder)
+**Files:** `tests/`, `api/tests/`, `package.json`, `api/package.json`
 
-There are no unit, integration, or endpoint tests. This increases regression risk, especially around auth flows, sync logic, and deployment configurations.
+A phase-based automated test baseline is now in place (frontend phases 1/2 and API phases 3/4, plus profile-based CI execution).
+
+The remaining gap is depth: several contexts/hooks, service branches, and broader route coverage still need expansion.
 
 ---
 

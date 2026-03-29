@@ -357,7 +357,7 @@ Alternatively, connect the GitHub repo to Vercel with:
 | File | Purpose | Trigger |
 |---|---|---|
 | `.github/workflows/docker-publish.yml` | Build, tag, and publish Docker images to Docker Hub + create GitHub Release | Push to `main` (auto) or manual dispatch |
-| `.github/workflows/ci.yml` | Lint, typecheck, and build validation | Manual dispatch only |
+| `.github/workflows/ci.yml` | Lint, typecheck, build validation, and profile-based frontend/API tests | Manual dispatch only |
 | `.github/workflows/codeql.yml` | Security and code quality analysis | Manual dispatch only |
 
 ---
@@ -415,6 +415,12 @@ Alternatively, connect the GitHub repo to Vercel with:
 |---|---|
 | Manual dispatch | `workflow_dispatch` only (not automated on PR yet) |
 
+#### Manual Inputs
+
+| Input | Values | Purpose |
+|---|---|---|
+| `test_profile` | `quick`, `full`, `coverage` | Selects how much frontend/API testing runs |
+
 #### Jobs
 
 | Job | Steps | Description |
@@ -422,9 +428,18 @@ Alternatively, connect the GitHub repo to Vercel with:
 | **Frontend Lint** | `npm run lint` | ESLint checks on frontend code |
 | **Frontend Typecheck** | `npx tsc --noEmit` | TypeScript type validation |
 | **Frontend Build** | `npm run build` + bundle size summary | Vite production build verification |
+| **Frontend Tests** | profile-based (`quick`/`full`/`coverage`) | Runs frontend test commands based on `test_profile` |
 | **API Typecheck** | `npx tsc --noEmit` in `api/` | Backend TypeScript validation |
 | **API Build** | Build with PostgreSQL service container | Full backend compilation with DB connectivity |
+| **API Tests** | profile-based (`quick`/`full`/`coverage`) | Runs API test commands based on `test_profile` |
 | **Gate** | Status check | Final job validates all above passed |
+
+#### Coverage Artifacts (coverage profile)
+
+| Artifact | Source Path | Upload Condition |
+|---|---|---|
+| `coverage-frontend-<run_id>` | `coverage/frontend` | Only when `test_profile=coverage` |
+| `coverage-api-<run_id>` | `api/coverage/api` | Only when `test_profile=coverage` |
 
 #### Secrets Required
 

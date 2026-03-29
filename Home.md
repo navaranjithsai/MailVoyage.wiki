@@ -58,6 +58,7 @@ Use this as the fast navigation index for all currently maintained pages.
 | [[Environment Variables|Environment-Variables]] | Runtime and deployment configuration |
 | [[Email Setup|Email-Setup]] | Provider-by-provider IMAP/SMTP setup guide |
 | [[Deployment|Deployment]] | Docker, Compose, Vercel, CI/CD details |
+| [[Testing & QA|Testing-and-QA]] | Local phase commands, CI profiles, and coverage workflow |
 | [[Screenshots|Screenshots]] | Screenshot upload index and naming guidance |
 | [[Known Issues|Known-Issues]] | Current bugs, gaps, and tradeoffs |
 | [[Roadmap|Roadmap]] | Current and planned feature work |
@@ -124,6 +125,15 @@ docker run -d -p 80:80 navaranjithsai/mailvoyage:latest
 ```bash
 docker compose -f docker-compose.prod.yml up -d
 ```
+
+## Testing quick start
+
+- Quick suite: `npm run test`
+- Interactive selector: `npm run test:ui`
+- Phase suites: `npm run test:phase1` ... `npm run test:phase5`
+- Full phases: `npm run test:all:phases`
+
+For complete local + CI testing instructions, use [[Testing & QA|Testing-and-QA]].
 
 ## Screenshots
 

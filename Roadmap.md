@@ -137,9 +137,12 @@ These are designed and discussed but not yet in development.
 
 | Feature | Description |
 |---|---|
-| **Unit tests** | Service-level: auth, mail, token, user, validation |
-| **Integration tests** | API flows with database |
-| **Endpoint tests** | Supertest HTTP contract tests |
+| **Phase-based non-invasive suites (implemented)** | Frontend phase 1/2 and API phase 3/4 baselines are active |
+| **Interactive local runner (implemented)** | `npm run test:ui` for quick and phase-selective execution |
+| **Profile-based manual CI (implemented)** | `test_profile` (`quick`/`full`/`coverage`) with coverage artifact upload |
+| **Coverage expansion** | Deeper phase 2 contexts/hooks and phase 4 route breadth |
+| **Service-level unit depth** | More branch coverage for auth/token/sync services |
+| **Optional DB integration packs** | Opt-in integration suites for controlled environments |
 | **Automated CI triggers** | Run lint/typecheck/build on every PR |
 | **Automated CodeQL** | Security scanning on every push |
 | **Migration consolidation** | 15 files → 1 clean initial schema (plan exists) |
