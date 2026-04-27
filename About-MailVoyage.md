@@ -34,7 +34,8 @@ Traditional webmail clients constantly poll servers for updates and execute expe
 - ✅ **Attachment Support** — Send emails with attachments, priority levels, and formatting
 
 ### Authentication & Security
-- ✅ **Robust Authentication System** — Login, Registration, and optimized "Forgot Password" with client-side OTP verification
+- ✅ **Robust Authentication System** — Login, Registration, two-factor authentication, restored password change in Settings, and a hardened forgot-password reset flow
+- ✅ **Two-Factor Authentication** — TOTP authenticator support, email OTP fallback, and backup recovery codes
 - ✅ **JWT Authentication** — HttpOnly cookie-based sessions with secure token management
 - ✅ **Client-Side Encryption** — AES-256-GCM encryption of sensitive fields in IndexedDB via Web Crypto API
 - ✅ **Ultra-Secure Containerization** — Production deployment bound to zero-CVE, Wolfi-based Chainguard distroless images

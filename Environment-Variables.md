@@ -57,7 +57,7 @@ Two connection methods are supported — use **either** `DATABASE_URL` **or** th
 | `CORS_ORIGIN` | Allowed CORS origin for API requests | `*` or `http://localhost:5173` | No | `*` |
 | `HOST_ADDRESS` | Additional allowed host for `hostCheck` middleware | `localhost:5173` | No | — |
 
-### SMTP Configuration (OTP / Password Reset Emails)
+### SMTP Configuration (OTP, Password Reset, and 2FA Email OTP)
 
 | Variable | Description | Example | Required | Default |
 |---|---|---|---|---|
@@ -68,6 +68,30 @@ Two connection methods are supported — use **either** `DATABASE_URL` **or** th
 | `SMTP_PASS` | SMTP authentication password/app password | `app-password` | Required for OTP feature | — |
 | `SMTP_FROM_NAME` | Display name for outgoing OTP emails | `MailVoyage` | No | `MailVoyage` |
 | `SMTP_FROM_EMAIL` | Sender email address for OTP emails | `noreply@mailvoyage.com` | No | Falls back to `SMTP_USER` |
+
+### Two-Factor Authentication
+
+| Variable | Description | Example | Required | Default |
+|---|---|---|---|---|
+| `TOTP_ENCRYPTION_KEY` | Optional secret used to encrypt stored TOTP secrets; if omitted, the server derives a fallback from `JWT_SECRET` | `set-a-long-random-secret-at-least-32-chars` | No | Derived from `JWT_SECRET` |
+| `TWO_FACTOR_ISSUER` | Issuer label shown in authenticator apps and otpauth URLs | `MailVoyage` | No | `MailVoyage` |
+| `TWO_FACTOR_LOGIN_TOKEN_TTL_SEC` | Lifetime of the short-lived login challenge token | `300` | No | `300` |
+| `TWO_FACTOR_SETUP_TOKEN_TTL_SEC` | Lifetime of the 2FA setup token | `600` | No | `600` |
+| `TWO_FACTOR_OTP_TOKEN_TTL_SEC` | Lifetime of the email OTP challenge token | `600` | No | `600` |
+| `TWO_FACTOR_OTP_RESEND_INTERVAL_SEC` | Minimum delay before another email OTP can be requested | `30` | No | `30` |
+| `TWO_FACTOR_RECOVERY_CODE_COUNT` | Number of recovery codes generated during setup | `10` | No | `10` |
+
+> **Note:** These values control authenticator sign-in, email OTP fallback, and recovery-code generation.
+
+### Auth Attempt Rate Limiting
+
+| Variable | Description | Example | Required | Default |
+|---|---|---|---|---|
+| `AUTH_RATE_LIMIT_WINDOW_SEC` | Sliding window used by persisted auth throttling | `900` | No | `900` |
+| `AUTH_RATE_LIMIT_MAX_ATTEMPTS` | Maximum failed attempts allowed per window before throttling | `5` | No | `5` |
+| `AUTH_RATE_LIMIT_LOCK_SEC` | Lockout duration applied when attempts are exhausted | `300` | No | `300` |
+
+> **Note:** These values back the `auth_rate_limit_state` table used by login and 2FA verification flows.
 
 ### Platform-Specific
 

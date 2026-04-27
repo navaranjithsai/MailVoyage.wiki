@@ -30,7 +30,7 @@
 
 ## 2. Auth Endpoints
 
-**Files:** `auth.router.ts` → `auth.controller.ts` → `auth.service.ts`, `token.service.ts`, `email.service.ts`
+**Files:** `auth.router.ts` → `auth.controller.ts` → `auth.service.ts`, `two-factor.service.ts`, `token.service.ts`, `email.service.ts`, `validationSchemas.ts`
 
 ---
 
@@ -78,7 +78,124 @@
 | `email` | `string` | ✅ | valid email format |
 | `password` | `string` | ✅ | min 1 character |
 
-**Response:** Sets `authToken` httpOnly cookie
+**Response:** Sets `authToken` httpOnly cookie when 2FA is not enabled. If 2FA is enabled, the endpoint returns a short-lived challenge payload with `requiresTwoFactor: true`.
+
+```json
+{
+  "user": {
+    "id": 1,
+    "username": "alice",
+    "email": "alice@example.com"
+  },
+  "message": "Login successful"
+}
+```
+
+
+> **2FA challenge response:** When second-factor verification is required, `/api/auth/login` returns `twoFactorToken`, `twoFactorEmail`, `methods`, `message`, and `expiresAt` instead of setting the auth cookie.
+
+---
+
+### `POST /api/auth/login/2fa/verify`
+
+| Aspect | Detail |
+|---|---|
+| **Auth** | ❌ No |
+| **Validation** | `loginTwoFactorVerifySchema` |
+
+**Request Body:**
+
+| Field | Type | Required | Constraints |
+|---|---|---|---|
+| `twoFactorToken` | `string` | ✅ | Short-lived challenge token returned by `/api/auth/login` |
+| `code` | `string` | ✅ | 6-digit authenticator code |
+
+**Response:** Sets `authToken` cookie after successful verification
+
+```json
+{
+  "user": {
+    "id": 1,
+    "username": "alice",
+    "email": "alice@example.com"
+  },
+  "message": "Login successful"
+}
+```
+
+---
+
+### `POST /api/auth/login/2fa/otp/request`
+
+| Aspect | Detail |
+|---|---|
+| **Auth** | ❌ No |
+| **Validation** | `loginTwoFactorOtpRequestSchema` |
+
+**Request Body:**
+
+| Field | Type | Required | Constraints |
+|---|---|---|---|
+| `twoFactorToken` | `string` | ✅ | Short-lived challenge token returned by `/api/auth/login` |
+
+**Response:** Returns a short-lived email OTP challenge
+
+```json
+{
+  "otpChallengeToken": "otp-challenge-token-0123456789",
+  "email": "user@example.com",
+  "resendAvailableInSec": 30,
+  "expiresAt": "2026-03-28T00:05:00.000Z"
+}
+```
+
+---
+
+### `POST /api/auth/login/2fa/otp/verify`
+
+| Aspect | Detail |
+|---|---|
+| **Auth** | ❌ No |
+| **Validation** | `loginTwoFactorOtpVerifySchema` |
+
+**Request Body:**
+
+| Field | Type | Required | Constraints |
+|---|---|---|---|
+| `twoFactorToken` | `string` | ✅ | Short-lived challenge token returned by `/api/auth/login` |
+| `otpChallengeToken` | `string` | ✅ | Short-lived email OTP challenge token returned by the request endpoint |
+| `code` | `string` | ✅ | 6-character alphanumeric OTP |
+
+**Response:** Sets `authToken` cookie after successful verification
+
+```json
+{
+  "user": {
+    "id": 1,
+    "username": "alice",
+    "email": "alice@example.com"
+  },
+  "message": "Login successful"
+}
+```
+
+---
+
+### `POST /api/auth/login/2fa/recovery/verify`
+
+| Aspect | Detail |
+|---|---|
+| **Auth** | ❌ No |
+| **Validation** | `loginTwoFactorRecoveryVerifySchema` |
+
+**Request Body:**
+
+| Field | Type | Required | Constraints |
+|---|---|---|---|
+| `twoFactorToken` | `string` | ✅ | Short-lived challenge token returned by `/api/auth/login` |
+| `recoveryCode` | `string` | ✅ | Recovery code generated during 2FA setup |
+
+**Response:** Sets `authToken` cookie after successful verification
 
 ```json
 {
@@ -132,11 +249,14 @@
 {
   "message": "OTP sent to your email address",
   "hashedOTP": "abc123hash",
-  "username": "alice"
+  "username": "alice",
+  "resetChallenge": "signed-reset-challenge-token",
+  "resetChallengeExpiresAt": "2026-03-28T00:10:00.000Z",
+  "nonce": "random-nonce"
 }
 ```
 
-> **Note:** `hashedOTP` is SHA-256 hash of `(otp + username)`. Frontend verifies locally before calling reset.
+> **Note:** `hashedOTP` is SHA-256 hash of `(otp + username)`. The frontend verifies locally before calling reset, and the signed `resetChallenge` is bound to the current tab session.
 
 ---
 
@@ -152,6 +272,8 @@
 | Field | Type | Required | Constraints |
 |---|---|---|---|
 | `username` | `string` | ✅ | min 3 characters |
+| `otp` | `string` | ✅ | 6-character alphanumeric OTP |
+| `resetChallenge` | `string` | ✅ | Signed reset challenge returned by `/api/auth/forgot-password` |
 | `newPassword` | `string` | ✅ | min 8 characters |
 
 **Response:**
@@ -204,6 +326,127 @@
 ```
 
 > **Note:** Token has 5-minute expiry with `purpose: 'websocket'`.
+
+---
+
+### `GET /api/auth/2fa/status`
+
+| Aspect | Detail |
+|---|---|
+| **Auth** | ✅ Yes |
+| **Validation** | None |
+
+**Response:**
+
+```json
+{
+  "enabled": false,
+  "hasSetup": false,
+  "method": null
+}
+```
+
+---
+
+### `POST /api/auth/2fa/setup/init`
+
+| Aspect | Detail |
+|---|---|
+| **Auth** | ✅ Yes |
+| **Validation** | `twoFactorSetupInitSchema` |
+
+**Request Body:**
+
+| Field | Type | Required | Constraints |
+|---|---|---|---|
+| `currentPassword` | `string` | Optional | Required when reconfiguring an existing 2FA setup |
+
+**Response:**
+
+```json
+{
+  "setupToken": "setup-token-0123456789",
+  "otpauthUrl": "otpauth://totp/MailVoyage:user@example.com?secret=...",
+  "manualKey": "BASE32SECRET",
+  "qrDataUrl": "data:image/png;base64,...",
+  "expiresAt": "2026-03-28T00:10:00.000Z"
+}
+```
+
+---
+
+### `POST /api/auth/2fa/setup/verify`
+
+| Aspect | Detail |
+|---|---|
+| **Auth** | ✅ Yes |
+| **Validation** | `twoFactorSetupVerifySchema` |
+
+**Request Body:**
+
+| Field | Type | Required | Constraints |
+|---|---|---|---|
+| `setupToken` | `string` | ✅ | Short-lived setup token returned by `/api/auth/2fa/setup/init` |
+| `code` | `string` | ✅ | 6-digit authenticator code |
+
+**Response:**
+
+```json
+{
+  "enabled": true,
+  "message": "Two-factor authentication enabled",
+  "recoveryCodes": ["ABCD-EFGH", "IJKL-MNOP"],
+  "generatedAt": "2026-03-28T00:00:00.000Z"
+}
+```
+
+---
+
+### `POST /api/auth/2fa/disable`
+
+| Aspect | Detail |
+|---|---|
+| **Auth** | ✅ Yes |
+| **Validation** | `twoFactorDisableSchema` |
+
+**Request Body:**
+
+| Field | Type | Required | Constraints |
+|---|---|---|---|
+| `currentPassword` | `string` | ✅ | Current account password |
+
+**Response:**
+
+```json
+{
+  "enabled": false,
+  "message": "Two-factor authentication disabled"
+}
+```
+
+---
+
+### `POST /api/auth/2fa/recovery/regenerate`
+
+| Aspect | Detail |
+|---|---|
+| **Auth** | ✅ Yes |
+| **Validation** | `twoFactorRecoveryRegenerateSchema` |
+
+**Request Body:**
+
+| Field | Type | Required | Constraints |
+|---|---|---|---|
+| `currentPassword` | `string` | ✅ | Current account password |
+
+**Response:**
+
+```json
+{
+  "recoveryCodes": ["QRST-UVWX", "YZAB-CDEF"],
+  "generatedAt": "2026-03-28T00:00:00.000Z"
+}
+```
 
 ---
 
@@ -276,6 +519,31 @@
     "username": "alice2",
     "email": "alice2@example.com"
   }
+}
+```
+
+---
+
+### `PUT /api/users/password`
+
+| Aspect | Detail |
+|---|---|
+| **Auth** | ✅ Yes |
+| **Validation** | `changePasswordSchema` |
+
+**Request Body:**
+
+| Field | Type | Required | Constraints |
+|---|---|---|---|
+| `currentPassword` | `string` | ✅ | Current account password |
+| `newPassword` | `string` | ✅ | Min 8 chars, must include uppercase, lowercase, and special character |
+| `confirmPassword` | `string` | ✅ | Must match `newPassword` |
+
+**Response:**
+
+```json
+{
+  "message": "Password updated successfully"
 }
 ```
 

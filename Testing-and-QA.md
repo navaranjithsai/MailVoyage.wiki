@@ -93,6 +93,15 @@ The current implemented baseline includes:
 - API phase 4 route-isolation baseline
 - Profile-based CI test execution with optional coverage artifacts
 
+## Authentication regression coverage
+
+Security-focused coverage is already in place for the restored auth flows:
+
+- Frontend two-factor helper checks in `tests/phase5/twoFactor.test.ts`
+- API 2FA schema coverage in `api/tests/phase3/validationSchemas.test.ts`
+- API 2FA route regression coverage in `api/tests/phase5/auth.2fa.routes.test.ts`
+- Password change schema coverage in `api/tests/phase3/validationSchemas.test.ts`
+
 ---
 
 ## Expansion priorities

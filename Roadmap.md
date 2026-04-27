@@ -40,6 +40,8 @@ The project will always remain **free and open-source** under AGPL-3.0. No premi
 - ✅ Zod runtime validation on API payloads
 - ✅ Host-check middleware for request origin validation
 - ✅ Bcrypt password hashing
+- ✅ Password change in Settings — current password validation with confirmation and bcrypt rehashing
+- ✅ Two-factor authentication — authenticator app, email OTP fallback, and recovery codes
 - ✅ Password reset challenge validation (expiry + tab-session binding + OTP proof) without increasing API calls
 
 ### Deployment
@@ -73,11 +75,12 @@ These are the immediate priorities. Items marked with 🔒 are security-related 
 
 ### Security hardening
 
+Auth endpoint rate limiting is already implemented in the current build, so it is not listed below.
+
 | What | Why | API cost impact |
 |---|---|---|
 | 🔒 Verification mode switch for password reset (`server-enforced` / `client-first`) | Keep secure default while allowing policy flexibility by deployment | Zero in default mode |
 | 🔒 Fix profile update to use session identity | Currently reads `id` from request body | Zero — just use `req.user.id` |
-| 🔒 Rate limiting on auth endpoints | No brute-force protection currently | Zero — in-memory middleware |
 | 🔒 CSRF protection for cookie-auth routes | Same-site strict is enabled, but token-based CSRF adds defense-in-depth | Zero — middleware token |
 | 🔒 Tighten CORS defaults | Wildcard origin with credentials is too permissive | Zero — config change |
 
@@ -109,7 +112,6 @@ These are designed and discussed but not yet in development.
 | Feature | Description | Local-first note |
 |---|---|---|
 | **OAuth2 / XOAUTH2** | Native OAuth flows for Gmail, Microsoft | Required — App Passwords are being deprecated |
-| **Two-factor authentication** | TOTP (Google Authenticator, Authy) + backup codes | Adds 1 verification call per login |
 | **Refresh token rotation** | Silent session extension without re-login | Reduces perceived latency, scaffolding exists |
 | **Session management** | View and revoke active sessions | Low-frequency user-initiated calls |
 

@@ -446,9 +446,13 @@ CLIENT LOGIN FORM
   → POST /api/auth/login
   → auth.service.loginUser()
   → bcrypt.compare(password, hash)
-  → token.service.generateAccessToken()
-  → Set httpOnly 'authToken' cookie
-  → Return user payload
+  → 2FA enabled?
+     ├─ YES → return twoFactorToken + available methods
+     │         → POST /api/auth/login/2fa/verify | /otp/request | /otp/verify | /recovery/verify
+     │         → Set httpOnly 'authToken' cookie after second-factor success
+     └─ NO  → token.service.generateAccessToken()
+               → Set httpOnly 'authToken' cookie
+  → Return user payload or 2FA challenge payload
 
 SUBSEQUENT API CALL
   → authenticateToken middleware
@@ -479,6 +483,8 @@ LOGOUT
 | **path** | `/` |
 | **Refresh token** | Not active (commented-out stub exists in `token.service.ts`) |
 
+> **2FA note:** Login, setup, and OTP fallback flows use short-lived JWT challenges (`twoFactorToken`, `setupToken`, `otpChallengeToken`) so the auth cookie is only issued after the second factor succeeds.
+
 #### WebSocket Auth Token Flow
 
 | Step | Detail |
@@ -492,14 +498,14 @@ LOGOUT
 
 **Backend:** `auth.service.ts`, `email.service.ts`
 
-- `requestPasswordReset()` returns `hashedOTP` and `username` after sending OTP email
+- `requestPasswordReset()` also returns a short-lived signed `resetChallenge` and browser-tab binding metadata
 - Hash function: **SHA-256** of `(otp + username)`
 
 **Frontend:** `ForgotPasswordPage.tsx`, `src/lib/crypto.ts`
 
-- Re-hashes entered OTP locally in browser and compares
-- Only sends single decisive payload (new password) to server after local match
-- **Result:** Zero verify API calls per OTP attempt — one round-trip instead of many
+- Compares the entered OTP hash locally against the returned `hashedOTP`
+- Only sends the final password-reset payload after the local match succeeds
+- **Result:** Two API calls total for the reset flow — request + reset, with no extra verification round-trips
 
 
 ---
@@ -662,7 +668,7 @@ Encrypt before Dexie upsert, decrypt on read — all in `src/lib/db.ts`
 
 | Domain | What's Validated |
 |---|---|
-| Auth payloads | Login, register, forgot-password, reset-password |
+| Auth payloads | Login, register, forgot-password, reset-password, 2FA login/setup/disable/recovery, password change |
 | User updates | Profile changes, preference changes |
 | Send mail | Body, recipients, attachments metadata |
 | Email accounts | CRUD payloads for IMAP account configurations |
@@ -683,10 +689,10 @@ Encrypt before Dexie upsert, decrypt on read — all in `src/lib/db.ts`
 
 ## Final Summary of Security Architecture
 
-- **JWT**: HttpOnly + Secure cookies, verified on every request
+- **JWT**: HttpOnly + Secure cookies, verified on every request, with short-lived 2FA/setup challenge tokens
 - **Client Encryption**: AES-256-GCM on sensitive mail fields in IndexedDB
 - **Backend Encryption**: AES-256-GCM for stored credentials (`api/src/utils/crypto.ts`)
-- **Validation**: Zod schemas + `validateRequest` middleware
+- **Validation**: Zod schemas + `validateRequest` middleware, including 2FA and password-change payloads
 - **Other**: CORS, host allowlist, error sanitization
 
 > ⚠️ **Important:** `Helmet.js` middleware is **not currently present** in the middleware stack. This is a known gap, Helmet middleware and CSP headers are planned for future hardening (see Roadmap).

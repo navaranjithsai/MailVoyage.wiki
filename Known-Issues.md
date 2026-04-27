@@ -64,17 +64,6 @@ The profile update endpoint reads the user `id` from the request body instead of
 
 ---
 
-### No rate limiting on auth endpoints
-
-**Severity:** 🟡 Medium
-**Files:** `auth.router.ts`
-
-Login, forgot-password, and reset-password endpoints have no throttling. This is acceptable during development but needs rate limiting before production to prevent brute-force attempts.
-
-> 💡 **Cost-conscious approach:** A simple in-memory rate limiter (like `express-rate-limit`) adds zero external dependencies and zero API cost — it runs inside the same function invocation.
-
----
-
 ### No CSRF protection on cookie-authenticated routes
 
 **Severity:** 🟡 Medium

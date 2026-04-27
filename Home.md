@@ -70,6 +70,7 @@ Use this as the fast navigation index for all currently maintained pages.
 - Send emails with attachments, priority, and rich formatting (CKEditor)
 - Folder management and advanced search/filtering
 - Light/dark theme support
+- Secure sign-in with two-factor authentication and recovery codes
 - Offline-capable local cache
 
 ### For Developers
