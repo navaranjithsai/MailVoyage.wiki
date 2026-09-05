@@ -1,6 +1,6 @@
 # Welcome to the MailVoyage Wiki
 
-**MailVoyage** is a modern, open-source, privacy-first email client and developer tool that serves as a self-hostable alternative to Gmail, Proton Mail, Thunderbird, and other commercial email clients.
+**MailVoyage** is an open-source, self-hostable email client for people who want a unified inbox without handing their mail workflow to a hosted provider. It combines IMAP, POP3, SMTP, local caching, and browser-first privacy controls in one application.
 
 [![GitHub](https://img.shields.io/badge/GitHub-Repository-181717?logo=github)](https://github.com/navaranjithsai/MailVoyage)
 [![License: AGPL-3.0](https://img.shields.io/badge/License-AGPL_3.0-blue.svg)](LICENSE)
@@ -8,7 +8,7 @@
 [![Docker](https://img.shields.io/badge/Docker-Hub-2496ED?logo=docker)](https://hub.docker.com/r/navaranjithsai/mailvoyage)
 
 
-## Recent Commits
+## Recent Project Activity
 
 <div align="center">
 
@@ -21,7 +21,7 @@
     srcset="https://github-commits-card.navaranjith-sai1234.workers.dev/?u=navaranjithsai&repo=MailVoyage&theme=light"
     media="(prefers-color-scheme: light), (prefers-color-scheme: no-preference)"
   />
-  <img src="https://github-commits-card.navaranjith-sai1234.workers.dev/?u=navaranjithsai&repo=MailVoyage&theme=dark" alt="GitHub Commits Card Demo" />
+  <img src="https://github-commits-card.navaranjith-sai1234.workers.dev/?u=navaranjithsai&repo=MailVoyage&theme=dark" alt="Recent MailVoyage commits" />
 </picture>
 
 <br/>
@@ -30,15 +30,15 @@
 
 ---
 
-## Overview
+## What MailVoyage Does
 
-MailVoyage provides a clean **unified inbox** across multiple email providers with a strong emphasis on **user safety and privacy**:
+MailVoyage brings multiple mail accounts into one browser-based workspace. Its local-first design keeps routine reading and mailbox actions close to the client while the API handles authentication, mail transport, synchronization, and server-side caching:
 
 - All delete, archive, star, read/unread, and label actions are **local-only** — they never modify your original mailbox on the mail server.
 - Sensitive data is protected with **AES-256-GCM client-side encryption** (Web Crypto API) before being stored in IndexedDB.
 - Supports **IMAP** (recommended, rich features) and **POP3** (fallback).
 - Real-time updates via WebSockets.
-- Excellent self-hosting options: Docker (pre-built images), Docker Compose, and Vercel serverless.
+- Deployment options include Docker, Docker Compose, and Vercel with documented serverless limitations.
 
 **Latest public release:** [![Latest release](https://img.shields.io/github/v/tag/navaranjithsai/MailVoyage?sort=semver&label=Latest%20release)](https://github.com/navaranjithsai/MailVoyage/tags)
 
@@ -48,7 +48,7 @@ This badge reads the latest semver-sorted Git tag from the public repository. De
 
 ## Wiki Map
 
-Use this as the fast navigation index for all currently maintained pages.
+Use this index to find the main technical and user documentation.
 
 | Page | Purpose |
 |---|---|
@@ -118,7 +118,7 @@ Windows PowerShell version:
 Copy-Item api/.env.example api/.env
 ```
 
-Open **http://localhost:5173/** and start your voyage!
+Open **http://localhost:5173/** after the two services start.
 
 ### Using Docker (Recommended for Production)
 ```bash
@@ -174,7 +174,7 @@ See [[Screenshots|Screenshots]] for the current image index.
 
 ## Contributing
 
-MailVoyage is built by the community, for the community. Contributions of **all kinds** are welcome:
+MailVoyage is currently maintained by a solo developer and is open to community contributions. Useful contributions include:
 
 | Contribution | Skill Level |
 |---|---|
@@ -214,7 +214,7 @@ This means:
 
 <div align="center">
 
-**⛵ Built with ❤️ by the open-source community**
+**⛵ Built with ❤️ for the open-source community**
 
 *The voyage continues...*
 
