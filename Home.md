@@ -174,7 +174,7 @@ See [[Screenshots|Screenshots]] for the current image index.
 
 ## Contributing
 
-MailVoyage is currently maintained by a solo developer and is open to community contributions. Useful contributions include:
+MailVoyage is a Tech4File project created, developed, and maintained by [@navaranjithsai](https://github.com/navaranjithsai). It is open to community contributions, and useful contributions include:
 
 | Contribution | Skill Level |
 |---|---|
