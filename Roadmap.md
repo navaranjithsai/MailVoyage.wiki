@@ -2,6 +2,8 @@
 
 MailVoyage is in active early development. This page shows where we are, what's coming next, and where we're headed long-term.
 
+**Current baseline:** follows the latest public release tag shown on [[Home|Home]]. Local unreleased package versions are not included.
+
 The project will always remain **free and open-source** under AGPL-3.0. No premium tiers. No data harvesting. No rug pulls.
 
 > 💡 **Design philosophy reminder:** MailVoyage is built for serverless deployment on tight budgets. Every feature decision weighs the cost of API calls. When you see "local-first" on this roadmap, it means the feature is designed to work primarily in the browser, calling the server only when truly necessary.
@@ -14,6 +16,7 @@ The project will always remain **free and open-source** under AGPL-3.0. No premi
 
 - ✅ Unified inbox across multiple IMAP/POP3 accounts
 - ✅ Send emails with rich text (CKEditor 5), attachments, and priority levels
+- ✅ CSP-safe CKEditor emoji picker using the locally bundled `emoji-en.json` definitions
 - ✅ Server-side IMAP search
 - ✅ Client-side search and filtering via Dexie
 - ✅ Local drafts — save, edit, delete without any server calls
@@ -29,6 +32,7 @@ The project will always remain **free and open-source** under AGPL-3.0. No premi
 - ✅ Offline queue manager — actions queued during connectivity loss, replayed on reconnect
 - ✅ Secure 2-call forgot-password flow — client OTP pre-check + server-validated signed reset challenge
 - ✅ Tab-session validation caching — avoids redundant token validation across tabs
+- ✅ Offline flag queue recovery with WebSocket ACK handling, REST fallback, retry/backoff, and logout draining
 
 ### Security
 
@@ -37,11 +41,13 @@ The project will always remain **free and open-source** under AGPL-3.0. No premi
 - ✅ JWT authentication with HttpOnly cookies
 - ✅ Strict same-site auth cookies (`sameSite: 'strict'`) on login/logout/invalid-token clear
 - ✅ DOMPurify sanitization for HTML email rendering
+- ✅ Strict same-origin CSP with explicit safe asset policy
 - ✅ Zod runtime validation on API payloads
 - ✅ Host-check middleware for request origin validation
 - ✅ Bcrypt password hashing
 - ✅ Password change in Settings — current password validation with confirmation and bcrypt rehashing
 - ✅ Two-factor authentication — authenticator app, email OTP fallback, and recovery codes
+- ✅ Auth/profile synchronization after profile changes, including refreshed token claims
 - ✅ Password reset challenge validation (expiry + tab-session binding + OTP proof) without increasing API calls
 
 ### Deployment
@@ -53,6 +59,7 @@ The project will always remain **free and open-source** under AGPL-3.0. No premi
 - ✅ Vercel serverless support (with documented limitations)
 - ✅ NGINX reverse proxy with security headers, gzip, and caching
 - ✅ GitHub Actions CI/CD with CalVer versioning
+- ✅ Manual CI profiles, CodeQL workflow, frontend/API linting, and TypeScript/build validation
 - ✅ Build provenance and SBOM on published images
 
 ### UI/UX
@@ -65,6 +72,8 @@ The project will always remain **free and open-source** under AGPL-3.0. No premi
 - ✅ Error boundaries for section-level fault isolation
 - ✅ Virtual list rendering for large email lists
 - ✅ Attachment viewer with keyboard navigation and fullscreen
+- ✅ Optional desktop notification settings/banner and update-availability notice
+- ✅ Responsive compose editor panel bounds for narrow and short viewports
 
 
 ---
@@ -80,7 +89,6 @@ Auth endpoint rate limiting is already implemented in the current build, so it i
 | What | Why | API cost impact |
 |---|---|---|
 | 🔒 Verification mode switch for password reset (`server-enforced` / `client-first`) | Keep secure default while allowing policy flexibility by deployment | Zero in default mode |
-| 🔒 Fix profile update to use session identity | Currently reads `id` from request body | Zero — just use `req.user.id` |
 | 🔒 CSRF protection for cookie-auth routes | Same-site strict is enabled, but token-based CSRF adds defense-in-depth | Zero — middleware token |
 | 🔒 Tighten CORS defaults | Wildcard origin with credentials is too permissive | Zero — config change |
 
@@ -124,7 +132,7 @@ These are designed and discussed but not yet in development.
 | **Advanced search UI** | Expanded filter panel (component shell exists) |
 | **Full keyboard shortcuts** | Compose, reply, archive, navigate, star — all from keyboard |
 | **Email signatures** | Per-account customizable signatures |
-| **Inbox attachment handling** | Preview, download, basic scanning for received attachments |
+| **Inbox attachment handling** | Broader preview/download coverage and optional basic scanning for received attachments |
 | **Server-side operations (opt-in)** | Real delete/archive/move on mail server — explicit opt-in toggle |
 
 ### Sync & offline
@@ -132,7 +140,7 @@ These are designed and discussed but not yet in development.
 | Feature | Description | Local-first note |
 |---|---|---|
 | **Push notifications** | Browser notifications via Service Workers | Background Sync API, zero polling cost |
-| **SW update prompt** | "New version available" toast | Client-side only |
+| **SW/update lifecycle hardening** | Broader browser coverage for the implemented update notice flow | Client-side only |
 | **Improved offline queue** | Unified storage, retry logic, conflict resolution | Client-side improvement |
 
 ### Quality & testing
@@ -147,7 +155,7 @@ These are designed and discussed but not yet in development.
 | **Optional DB integration packs** | Opt-in integration suites for controlled environments |
 | **Automated CI triggers** | Run lint/typecheck/build on every PR |
 | **Automated CodeQL** | Security scanning on every push |
-| **Migration consolidation** | 15 files → 1 clean initial schema (plan exists) |
+| **Migration consolidation** | 19 files → 1 clean initial schema (plan exists) |
 
 
 ---

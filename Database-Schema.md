@@ -379,6 +379,17 @@ The conversation and code align on these database goals:
 | **Sent-mail durability** | `sent_mails` table stores full send metadata and message lineage via `thread_id` |
 | **Settings centralization** | `user_settings` key-value store for cache limit and per-user runtime toggles |
 
+### Recent migration additions
+
+The post-March release range added database support for the newer runtime behavior:
+
+| Migration | Purpose |
+|---|---|
+| `20260212000000_create_auth_rate_limit_state` | Persist failed authentication/2FA attempt windows and lockouts |
+| `20260513000000_create_processed_flag_batches` | Store idempotent flag-update ACK payloads by user and batch ID |
+| `20260513000001_add_session_version_to_users` | Revoke stale access tokens through a per-user session version |
+| `20260514000000_add_flag_updated_at_to_inbox_cache` | Track server-side flag update timestamps |
+
 ---
 
 ## 8. Migration Consolidation Plan
@@ -387,7 +398,7 @@ The conversation and code align on these database goals:
 
 ### Why This Plan Exists
 
-The current migration history includes 15 files with compatibility shims, normalization passes, and column fixes accumulated during development. Consolidation simplifies new-environment setup and avoids migration drift risk.
+The current migration history includes 19 files with compatibility shims, normalization passes, and column fixes accumulated during development. Consolidation simplifies new-environment setup and avoids migration drift risk.
 
 ### Consolidation Phases
 

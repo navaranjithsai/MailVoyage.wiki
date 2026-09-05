@@ -2,6 +2,8 @@
 
 > **Complete API endpoint documentation for every route in the MailVoyage backend — derived from actual router, controller, service, and validation schema source files.**
 
+The API reference follows the latest public release tag shown on [[Home|Home]]. The backend exposes account CRUD, connection testing, cached inbox/sync operations, sent-mail reads, authentication/2FA, and user profile/password/preferences routes. Some legacy mail and user read endpoints remain placeholders; see [[Known Issues|Known-Issues]].
+
 **Base URL:** `/api`
 **Authentication:** JWT token in `httpOnly` cookie named `authToken`
 **Validation:** Zod schemas via `validateRequest` middleware
@@ -505,7 +507,7 @@
 
 | Field | Type | Required | Constraints |
 |---|---|---|---|
-| `id` | `string \| number` | ✅ | Must match authenticated user |
+| `id` | `string \| number` | Optional/ignored | The controller uses the authenticated session identity; clients should not send an identity selector |
 | `username` | `string` | ✅ | min 3 characters |
 | `email` | `string` | ✅ | valid email format |
 

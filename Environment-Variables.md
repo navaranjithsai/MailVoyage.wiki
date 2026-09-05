@@ -48,7 +48,7 @@ Two connection methods are supported — use **either** `DATABASE_URL` **or** th
 | `JWT_EXPIRES_IN` | JWT access token time-to-live | `1h` | No | `1h` |
 | `JWT_COOKIE_EXPIRES_IN` | Cookie max-age in milliseconds (runtime key) | `36000000` | No | `36000000` (10 hours) |
 
-> ⚠️ **Known Mismatch:** The `.env.example` file documents this as `jwtCookieExpiresIn` (camelCase), but the runtime config parser in `config.ts` expects `JWT_COOKIE_EXPIRES_IN` (uppercase). Use the uppercase version.
+> **Current note:** Runtime configuration expects `JWT_COOKIE_EXPIRES_IN` in uppercase. Keep the example file and deployment secrets aligned with that exact name.
 
 ### CORS & Host Security
 

@@ -1,5 +1,7 @@
 # 🖥️ Frontend Architecture Deep Dive
 
+> This page documents the public release baseline shown on [[Home|Home]]. Local unreleased package versions are not included.
+
 > **Complete frontend documentation — every component, page, context, hook, and utility file in `src/` — derived from exhaustive source code inspection.**
 
 This page documents the design intent and implementation details of the MailVoyage React frontend:
@@ -8,6 +10,17 @@ This page documents the design intent and implementation details of the MailVoya
 2. **Realtime with safe degradation** — WebSocket client auto-reconnects and falls back to manual sync. Orchestration exposed to React through `SyncContext.tsx`.
 3. **Navigation UX logic** — Auth-guarded layout shell with Sidebar/Flowbar switching and width gating. Flowbar used only for desktop-capable viewports.
 4. **Theme system** — Class-based light/dark/system resolution with Tailwind `dark:` variant.
+
+### Current additions since the April 2026 documentation baseline
+
+- `DesktopNotificationBanner` and notification settings support optional browser notifications.
+- `UpdateNotice`, `useUpdateCheck`, and `versionCheck` provide an opt-in update notice flow.
+- Compose uses a locally bundled `src/assets/emoji-en.json` file for CKEditor, avoiding the default CDN request under the application CSP.
+- Compose floating editor panels use viewport offsets and responsive bounds so the emoji picker can remain usable on narrow or short screens.
+- Email HTML is sanitized with DOMPurify before rendering; remote media remains restricted by policy.
+- `FlagSyncManager` batches offline read/star changes, uses WebSocket ACKs with REST fallback, retries with backoff, and drains bounded work before logout.
+- `ServerStatusContext`/`ServerStatusOverlay` expose backend outage state, minimization, manual retry, and 60-second recovery checks.
+- New protected settings surfaces include notification permissions/preferences, privacy controls, and two-factor setup/recovery management.
 
 ---
 

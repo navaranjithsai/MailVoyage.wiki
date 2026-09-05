@@ -2,7 +2,9 @@
 
 This page is the single source for how MailVoyage testing is run today.
 
-Last updated: March 2026
+Last updated: September 2026
+
+The documented testing baseline follows the latest public release tag shown on [[Home|Home]]. Local unreleased package versions are not included.
 
 ---
 
@@ -32,6 +34,10 @@ Primary references:
 | `npm run test` | Quick local suite (frontend + API) |
 | `npm run test:ui` | Interactive runner menu for selective execution |
 | `npm run test:clean` | Remove local test artifacts (`coverage`, `.vitest`) |
+| `npm run typecheck` | Frontend TypeScript check without emitting files |
+| `npm run lint` | Lint the repository with the root flat ESLint config |
+| `npm run lint:api` | Lint API TypeScript files with Node rules |
+| `npm run build:all` | Build frontend and API; API build also runs latest migrations |
 
 ### Phase-based commands
 
@@ -92,6 +98,10 @@ The current implemented baseline includes:
 - API phase 3 validation schemas
 - API phase 4 route-isolation baseline
 - Profile-based CI test execution with optional coverage artifacts
+- Frontend/API TypeScript and ESLint validation after the ESLint 10 upgrade
+- API phase 5/6 regression suites and frontend phase 5 regression tests
+- Browser-safe HTML email sanitization and local CKEditor emoji definitions
+- Offline flag queue recovery, WebSocket ACK handling, and persisted unread state
 
 ## Authentication regression coverage
 
@@ -109,8 +119,9 @@ Security-focused coverage is already in place for the restored auth flows:
 Current next targets:
 
 1. Expand phase 2 coverage for contexts and hooks (`AuthContext`, `ThemeContext`, pull-to-refresh)
-2. Expand phase 4 route coverage for additional routers/endpoints
-3. Keep phase 5 as regression lock-in for fixed bugs
+2. Expand route/service coverage for account testing, sync, preferences, and mail flows
+3. Add browser-level responsive checks for Compose, attachment preview, notifications, and update prompts
+4. Keep phase 5/6 as regression lock-in for fixed bugs and backend inbox behavior
 
 ---
 

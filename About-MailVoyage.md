@@ -1,5 +1,7 @@
 # ⛵ About MailVoyage
 
+**Public documentation baseline:** follows the latest release tag shown on [[Home|Home]]. Unreleased local package versions are intentionally excluded.
+
 > **A modern, open-source, offline-first email client engineered for privacy, cost-efficiency, and developer workflows.**
 
 ---
@@ -31,6 +33,7 @@ Traditional webmail clients constantly poll servers for updates and execute expe
 - ✅ **Unified Inbox & Sent Mail** — Cross-account consolidation mapping multiple IMAP/POP3 configurations
 - ✅ **Intelligent Delta Synchronization** — Only new or changed data is fetched (zero redundant payloads)
 - ✅ **Rich Text Email Composition** — Fully integrated CKEditor 5 with DOMPurify sanitization for safe HTML rendering
+- ✅ **CSP-safe emoji composition** — CKEditor emoji definitions are self-hosted in the frontend assets
 - ✅ **Attachment Support** — Send emails with attachments, priority levels, and formatting
 
 ### Authentication & Security
@@ -49,6 +52,7 @@ Traditional webmail clients constantly poll servers for updates and execute expe
 ### User Interface
 - ✅ **Responsive Flowbar UI** — Floating menu bar dynamically adjusting to viewport constraints without breaking layout switching between Sidebar to Flowbar which is available for Desktops view Only
 - ✅ **Dark / Light Theme** — Modern theme switching with TailwindCSS 4
+- ✅ **Optional desktop notifications and update notices** — User-controlled browser notifications and version checks
 - ✅ **Folder Management** — Navigate and organize email folders
 - ✅ **Search & Filtering** — Client-side search powered by Dexie (no expensive server queries)
 
@@ -68,14 +72,14 @@ Traditional webmail clients constantly poll servers for updates and execute expe
 | Technology      | Version      | Purpose                                      |
 |-----------------|--------------|----------------------------------------------|
 | **React**       | `^19.0.0`    | UI Library                                   |
-| **Vite**        | `^7.3.1`     | Build tool and dev server                    |
-| **TypeScript**  | `^5.9`       | Static typing                                |
+| **Vite**        | `^8.0.16`    | Build tool and dev server                    |
+| **TypeScript**  | `^6.0.3`     | Static typing                                |
 | **TailwindCSS** | `^4.0.0`     | Utility-first styling and responsive design  |
 | **Dexie.js**    | `^4.2.1`     | IndexedDB wrapper for local client database  |
-| **React Router**| `^7.5.2`     | Client-side routing                          |
-| **Framer Motion**| `^12.9.2`   | Complex animations and transitions           |
-| **CKEditor 5**  | `^11.0.0` (React) | WYSIWYG Editor for drafting mail        |
-| **DOMPurify**   | `^3.2.7`     | XSS protection for rendering HTML emails     |
+| **React Router**| `^8.3.0`     | Client-side routing                          |
+| **Framer Motion**| `^12.40.0` | Complex animations and transitions           |
+| **CKEditor 5**  | `^48.1.1` (React integration `^11.1.2`) | WYSIWYG Editor for drafting mail |
+| **DOMPurify**   | `^3.4.7`     | XSS protection for rendering HTML emails     |
 
 ### Backend API
 
@@ -83,14 +87,14 @@ Traditional webmail clients constantly poll servers for updates and execute expe
 |------------------|-------------|--------------------------------------|
 | **Node.js**      | `>=20.0.0`  | Runtime environment                  |
 | **Express**      | `^5.2.1`    | Web framework                        |
-| **PostgreSQL**   | `^8.15.6`   | Primary relational database          |
+| **pg**           | `^8.22.0`    | PostgreSQL client                    |
 | **Knex**         | `^3.1.0`    | SQL query builder and migrations     |
-| **ws**           | `^8.18.3`   | WebSocket server for real-time       |
+| **ws**           | `^8.21.2`   | WebSocket server for real-time       |
 | **Bcrypt**       | `^6.0.0`    | Password hashing                     |
 | **Zod**          | `^4.3.6`    | Runtime payload validation           |
-| **ImapFlow**     | `1.0.198`   | IMAP email fetching                  |
+| **ImapFlow**     | `^1.6.5`    | IMAP email fetching                  |
 | **node-pop3**    | `0.11.0`    | POP3 fallback fetching               |
-| **Nodemailer**   | `8.0.1`     | SMTP email sending                   |
+| **Nodemailer**   | `^9.0.4`    | SMTP email sending                   |
 | **mailparser**   | `3.7.4`     | Email parsing and processing         |
 
 ### Infrastructure & Deployment
@@ -318,11 +322,11 @@ npm run dev
 | Feature | Description | Why Critical |
 |---|---|---|
 | **OAuth2 / XOAUTH2 Authentication** | Native OAuth2 flows for Gmail, Microsoft, Yahoo | Google and Microsoft are deprecating App Passwords — without OAuth2, connections WILL break |
-| **Two-Factor Authentication (2FA/MFA)** | TOTP-based (Google Authenticator, Authy) + backup recovery codes for MailVoyage account login | Essential for an app handling email credentials — protects user accounts from unauthorized access |
+| **Two-Factor Authentication (2FA/MFA)** | TOTP sign-in, email OTP fallback, and recovery codes | ✅ Implemented; continue expanding regression/browser coverage |
 | **Comprehensive Test Depth** | Expand phase-based suites into broader unit, integration, and endpoint branch coverage | Baseline exists, but deeper regression confidence still requires wider module and route coverage |
-| **Rate Limiting** | Express rate limiter on auth and API endpoints | Open API without rate limiting is vulnerable to brute-force and DDoS |
+| **Rate Limiting** | Persisted throttling for auth and 2FA verification flows | ✅ Implemented; extend only as new sensitive flows are added |
 | **CSRF Protection** | Anti-CSRF tokens alongside HttpOnly JWT cookies | Cookie-based auth without CSRF tokens is a known vulnerability |
-| **Content Security Policy (CSP)** | Strict CSP headers for HTML email rendering | Prevents malicious scripts in received HTML emails from executing |
+| **Content Security Policy (CSP)** | Strict CSP for email rendering and self-hosted editor assets | ✅ Implemented; review allowlists when adding third-party assets |
 | **Security Headers (Helmet.js)** | Standard security headers on all API responses | Missing headers expose the API to common web attacks |
 
 ### 🟡 High Priority — Next Phase
@@ -334,7 +338,7 @@ npm run dev
 | **Email Threading / Conversation View** | Gmail-style grouped conversations with reply chains |
 | **Keyboard Shortcuts** | Power-user shortcuts for navigation, compose, reply, archive, delete |
 | **Email Signatures** | Per-account customizable signatures with rich text |
-| **Push Notifications** | Browser notifications via Service Workers and Background Sync API for new mail alerts |
+| **Push Notifications** | Optional desktop notification settings/banner are implemented; background/new-mail push delivery remains future work |
 | **Attachment Handling in Inbox** | Preview, download, and scan attachments received in emails |
 | **Server-Side Operations (Opt-In)** | Real delete/archive/move on mail server — as an explicit opt-in toggle, safety-first |
 
@@ -378,11 +382,11 @@ We believe in being honest about where we are. These are current limitations:
 | Limitation | Impact | Plan |
 |---|---|---|
 | No OAuth2 yet | Gmail/Microsoft users need App Passwords | 🔴 Top priority |
-| No 2FA/MFA on MailVoyage accounts | Account security depends solely on password strength | 🔴 Critical priority |
+| Browser-level notification/update coverage is incomplete | Permission denial, stale tabs, and mobile browser behavior need coverage | 🟡 Ongoing expansion |
 | Test coverage breadth still expanding | Baseline suites exist, but not all contexts/services/routes are covered yet | 🟡 Ongoing expansion |
 | POP3 loses metadata | Fallback to POP3 loses folders, flags, UIDs | By design — IMAP is preferred |
 | Cache stores latest N emails only | Older emails pruned from cache (still on mail server) | Will add configurable limits |
-| ~13 Knex migrations not consolidated | Fresh installs have many migration files | Consolidation plan exists in TODO.md |
+| 19 Knex migrations not consolidated | Fresh installs have many migration files | Consolidation plan exists in TODO.md |
 | No mobile-native app | Web-only for now | PWA planned |
 | Solo developer currently | Bus factor = 1 | Actively seeking contributors |
 
@@ -398,10 +402,10 @@ We believe in being honest about where we are. These are current limitations:
 | **Client Encryption** | AES-256-GCM via Web Crypto API on IndexedDB | ✅ Active |
 | **XSS Protection** | DOMPurify sanitization on HTML email rendering | ✅ Active |
 | **Validation** | Zod runtime schema validation on all payloads | ✅ Active |
-| **2FA / MFA** | TOTP + backup codes | 🟡 Planned |
+| **2FA / MFA** | TOTP + email OTP + recovery codes | ✅ Active |
 | **CSRF Protection** | Anti-CSRF tokens | 🟡 Planned |
-| **Rate Limiting** | Express rate limiter | 🟡 Planned |
-| **CSP Headers** | Content-Security-Policy | 🟡 Planned |
+| **Rate Limiting** | Persisted auth/2FA throttling | ✅ Active |
+| **CSP Headers** | Content-Security-Policy | ✅ Active |
 | **Security Headers** | Helmet.js | 🟡 Planned |
 | **OAuth2** | XOAUTH2 for Gmail/Microsoft | 🟡 Planned |
 | **Audit Logging** | Login tracking, alerts | 🔵 Future |

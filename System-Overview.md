@@ -695,11 +695,32 @@ Encrypt before Dexie upsert, decrypt on read — all in `src/lib/db.ts`
 - **Validation**: Zod schemas + `validateRequest` middleware, including 2FA and password-change payloads
 - **Other**: CORS, host allowlist, error sanitization
 
-> ⚠️ **Important:** `Helmet.js` middleware is **not currently present** in the middleware stack. This is a known gap, Helmet middleware and CSP headers are planned for future hardening (see Roadmap).
+> ⚠️ **Important:** `Helmet.js` middleware is **not currently present** in the middleware stack. CSP is implemented in the frontend app shell/NGINX policy; general Helmet and CSRF middleware remain possible defense-in-depth improvements (see Roadmap).
 
 ---
 
 ## 6. Detailed Data Flow Diagrams
+
+### Runtime resilience and background mail detection
+
+The API includes a background mail poller for users with active WebSocket connections:
+
+- Polls every 120 seconds, with at most 10 users processed concurrently.
+- Checks IMAP mailbox counts and POP3 message counts for newly arriving mail.
+- Uses a 15-second per-account timeout and skips repeatedly failing accounts for three cycles.
+- Decrypts stored account credentials through the server credential-encryption helper.
+- Signals new-mail events over WebSocket and then uses the normal inbox sync path.
+- Cleans per-user polling state when a WebSocket disconnects.
+
+The frontend complements this with `ServerStatusContext` and `ServerStatusOverlay`. After repeated backend failures, the UI pauses sync, shows the HTTP/network status, permits minimization and manual retry, and retries validation every 60 seconds. Dedicated offline, not-found, and server-error routes provide structured failure pages.
+
+### Authentication session invalidation
+
+Access tokens include the authenticated user identity and a database-backed `sessionVersion`. The auth middleware verifies both on every protected request. Incrementing the stored session version invalidates older tokens, which protects logout/profile/session changes from stale authenticated cookies.
+
+### Idempotent offline flag updates
+
+Flag updates use a client queue with WebSocket ACKs and REST fallback. The API stores processed batch ACKs in `processed_flag_batches` and tracks `inbox_cache.flag_updated_at`, allowing duplicate batches to be answered idempotently and preserving update ordering across reconnects, refreshes, and multiple tabs.
 
 ### 6.1 Incoming Mail (Read Path)
 
@@ -846,9 +867,9 @@ This codebase is intentionally **local-first** to reduce backend traffic and ser
 | 3 | Security middleware stack is solid for auth/validation/host filtering, but **Helmet.js is not yet included** |
 | 4 | **Refresh-token rotation is not currently active** — access-token-only flow is used, This Action was intentionally implemented for security purpose to login into account as a mandatory rather storing tokens and rotating skips the login sometimes and need to apply few more rule to re-login |
 | 5 | Legacy DB connector file exists at `api/src/db.ts`, while active runtime path uses `api/src/db/index.ts` |
-| 6 | Migration history has 15 files — consolidation plan exists in `api/TODO.md` but is not yet executed |
+| 6 | Migration history has 19 files — consolidation plan exists in `api/TODO.md` but is not yet executed |
 | 7 | Test coverage is still in development |
-| 8 | Helmet / CSP / rate limiting are planned security improvements |
+| 8 | CSP and persisted auth rate limiting are implemented; Helmet.js and general CSRF middleware remain possible defense-in-depth improvements |
 
 ---
 

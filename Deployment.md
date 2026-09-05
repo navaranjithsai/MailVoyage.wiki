@@ -120,7 +120,7 @@ RUN npm run build:only
 | Line | What It Does |
 |---|---|
 | `COPY . .` | Copies full API source |
-| `RUN npm run build:only` | TypeScript compilation only — **migrations are NOT run during build** (they run at container startup) |
+| `RUN npm run build:only` | TypeScript compilation only — migrations are not run while the image is built |
 
 #### Stage 3: Runtime (Distroless)
 
@@ -142,7 +142,7 @@ ENTRYPOINT ["node", "dist/index.js"]
 | `FROM ...node:latest` | **Distroless** Chainguard image — no shell, no package manager, minimal attack surface |
 | `COPY ... dist, node_modules, package.json` | Only runtime artifacts — no source code in production image |
 | `ARG PORT=3001` / `ENV PORT` | Configurable API port with default 3001 |
-| `ENTRYPOINT ["node", "dist/index.js"]` | Runs compiled server directly |
+| `ENTRYPOINT ["node", "dist/index.js"]` | Runs compiled server directly; run migrations separately before first startup because the image bypasses the npm `start` script |
 
 
 ---
@@ -184,7 +184,7 @@ ENTRYPOINT ["node", "dist/index.js"]
 | `ALLOWED_HOSTS` | `localhost` | ⚠️ API expects `HOST_ADDRESS` |
 | `ENCRYPTION_KEY` | `secret-key` | ⚠️ API expects `PWD_SECRET` |
 
-> ⚠️ **Configuration Mismatch:** The compose file uses `ALLOWED_HOSTS` and `ENCRYPTION_KEY`, but the API runtime config parser (`config.ts`) expects `HOST_ADDRESS` and `PWD_SECRET`. If not corrected, host checks and credential decryption will fail at runtime.
+> ⚠️ **Configuration mismatch still open:** The compose file uses `ALLOWED_HOSTS` and `ENCRYPTION_KEY`, but the API runtime config parser (`config.ts`) expects `HOST_ADDRESS` and `PWD_SECRET`. Correct these names before production deployment.
 
 #### Network: `mailvoyage-network`
 
@@ -195,6 +195,8 @@ Bridge network connecting `web` and `api` services. NGINX references the API as 
 ### 1.4 Docker Hub Image Details
 
 **Source:** `docker-publish.yml`
+
+The current CI workflows use Node 22 for checks/builds and the newer GitHub Actions checkout/setup-artifact action versions. CI remains profile-driven (`quick`, `full`, or `coverage`) and is manually dispatched to control usage; CodeQL and Docker publishing are separate workflows.
 
 | Aspect | Detail |
 |---|---|

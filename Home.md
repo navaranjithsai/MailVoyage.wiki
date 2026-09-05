@@ -40,7 +40,9 @@ MailVoyage provides a clean **unified inbox** across multiple email providers wi
 - Real-time updates via WebSockets.
 - Excellent self-hosting options: Docker (pre-built images), Docker Compose, and Vercel serverless.
 
-**Latest Release:** v2026.3.1 (March 2026) — CalVer versioning (YYYY.M.BUILD)
+**Latest public release:** [![Latest release](https://img.shields.io/github/v/tag/navaranjithsai/MailVoyage?sort=semver&label=Latest%20release)](https://github.com/navaranjithsai/MailVoyage/tags)
+
+This badge reads the latest semver-sorted Git tag from the public repository. Development versions that exist only in local package manifests are intentionally excluded.
 
 **Repository:** [github.com/navaranjithsai/MailVoyage](https://github.com/navaranjithsai/MailVoyage)
 
@@ -68,10 +70,12 @@ Use this as the fast navigation index for all currently maintained pages.
 ### For Everyday Users
 - Unified inbox from multiple accounts
 - Send emails with attachments, priority, and rich formatting (CKEditor)
+- Self-hosted CKEditor emoji definitions for CSP-safe compose behavior
 - Folder management and advanced search/filtering
 - Light/dark theme support
 - Secure sign-in with two-factor authentication and recovery codes
 - Offline-capable local cache
+- Optional desktop notifications and update-availability notices
 
 ### For Developers
 - Real SMTP email testing

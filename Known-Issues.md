@@ -6,6 +6,10 @@ Some items here are **intentional tradeoffs** made for the local-first, low-API-
 
 If you find something not listed here, please [open an issue](https://github.com/navaranjithsai/MailVoyage/issues).
 
+**Current documentation baseline:** follows the latest public release tag shown on [[Home|Home]]. Local unreleased package versions are not included.
+
+The issue list below has been reconciled against the current source after the June–September 2026 releases. Resolved historical issues are listed separately so they are not mistaken for active defects.
+
 > 🔐 **Found a security vulnerability?** Report it privately through [GitHub Security Advisories](https://github.com/navaranjithsai/MailVoyage/security/advisories/new) — please don't open a public issue for security bugs.
 
 ---
@@ -53,14 +57,12 @@ Even after this switch exists, `server-enforced` will remain the recommended def
 
 ---
 
-### Profile update uses request body ID instead of session
+### Profile update uses the authenticated session identity
 
-**Severity:** 🔴 Critical
+**Status:** ✅ Resolved in `v2026.8.1`
 **Files:** `user.controller.ts`, `validationSchemas.ts`
 
-The profile update endpoint reads the user `id` from the request body instead of from the authenticated JWT session. The authorization check has a logical gap where an authenticated user could potentially update another user's profile by supplying a different `id`.
-
-**Fix:** Remove `id` from the request body schema entirely. Always use `req.user.id` from the JWT middleware — the server should never trust the client to declare who it is.
+The profile update controller now ignores any body identity and uses the authenticated `req.user` identity. It also regenerates the session token with the required claims after a successful profile change. Keep regression coverage for this boundary.
 
 ---
 
@@ -226,12 +228,13 @@ The component file exists but has no implementation. Basic search works through 
 
 ---
 
-### Service worker update notification
+### Update and notification behavior needs browser-level coverage
 
 **Severity:** 🟢 Low
-**Files:** `src/lib/serviceWorker.ts`
+**Status:** Partially resolved in `v2026.8.2`
+**Files:** `src/lib/serviceWorker.ts`, `src/lib/useUpdateCheck.ts`, `src/components/common/UpdateNotice.tsx`, `src/components/common/DesktopNotificationBanner.tsx`
 
-The SW lifecycle handles updates correctly, but there's no user-facing "new version available" prompt.
+The application now has an optional update checker and desktop notification settings/banner. Browser-level coverage is still needed for permission denial, service-worker update timing, stale tabs, and mobile browser differences.
 
 
 ---
@@ -270,7 +273,7 @@ The CI pipeline auto-publishes the frontend NGINX image to Docker Hub, but not t
 ### Migration chain has compatibility shims
 
 **Severity:** 🟡 Medium
-**Files:** `api/src/db/migrations/` (15 files)
+**Files:** `api/src/db/migrations/` (19 files)
 
 Several migrations are defensive compatibility shims with no-op `down()` functions and constraint normalization logic from iterative development. This is normal for an evolving project but adds complexity for fresh installations.
 
@@ -327,16 +330,14 @@ UI errors are caught and logged locally but not sent to any external telemetry s
 
 | Priority | What | Why |
 |---|---|---|
-| **P0** | Fix profile update to use session ID, not request body | Security — authorization bypass |
 | **P0** | Align Docker Compose env variable names | Deployment — silent production failures |
 | **P0** | Fix migration execution in Docker startup | Deployment — fresh installs fail |
 | **P1** | Unify offline queue storage | Data integrity — core architecture promise |
-| **P1** | Add rate limiting on auth endpoints | Security hardening |
 | **P1** | Fix `.env.example` casing | Developer experience |
-| **P2** | Add reset verification mode switch (server-enforced vs client-first) | Flexibility for different deployment/cost models |
+| **P2** | Add reset verification mode switch (server-enforced vs client-first) | Flexibility for different deployment/cost models; server-enforced remains current default |
 | **P2** | Implement sent mail delete | Feature completion |
 | **P2** | Complete user preferences endpoints | Feature completion |
-| **P2** | Add automated tests | Quality assurance |
+| **P2** | Expand automated tests and browser checks | Quality assurance |
 | **P3** | Consolidate migrations | Maintenance |
 | **P3** | Batch sync endpoint | Cost optimization |
 | **P3** | Clean up placeholder code | Code hygiene |
