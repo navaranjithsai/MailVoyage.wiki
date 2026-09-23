@@ -102,30 +102,21 @@ The fallback hash and random functions also use non-cryptographic alternatives (
 
 ## Bugs
 
-### Docker Compose environment variable names don't match API config
+### ✅ RESOLVED — Docker Compose environment variable names don't match API config
 
-**Severity:** 🔴 Critical
+**Severity:** 🔴 Critical (resolved)
 **Files:** `docker-compose.prod.yml`, `api/src/utils/config.ts`
 
-| Compose file uses | API config expects | Result |
-|---|---|---|
-| `ALLOWED_HOSTS` | `HOST_ADDRESS` | Host check may block requests |
-| `ENCRYPTION_KEY` | `PWD_SECRET` | Credential decryption fails |
-
-If you deploy with the default compose file without correcting these, the API may start but **silently malfunction** — host validation and credential encryption/decryption will use wrong or missing values.
-
-**Fix:** Update `docker-compose.prod.yml` to use `HOST_ADDRESS` and `PWD_SECRET`.
+**Status:** Fixed. The compose file now uses API-native names (`HOST_ADDRESS`, `PWD_SECRET`, `ALLOWED_HOSTS`) and passes through every scalability/degradation tunable (`DB_POOL_MAX`, `POLL_*`, `ENABLE_WEBSOCKET`, `ENABLE_MAIL_POLLER`). The default compose file works without edits.
 
 ---
 
-### Docker API container doesn't run migrations automatically
+### ✅ RESOLVED — Docker API container doesn't run migrations automatically
 
-**Severity:** 🔴 Critical
-**Files:** `api/Dockerfile`, `api/package.json`
+**Severity:** 🔴 Critical (resolved)
+**Files:** `api/Dockerfile`, `api/src/entrypoint.ts`, `api/package.json`
 
-The Dockerfile comment suggests migrations run at startup, but the actual container entrypoint runs `node dist/index.js` directly — it doesn't execute `npm run start` (which includes migration). Fresh database deployments will fail unless migrations are run externally before starting the container.
-
-**Fix:** Either add a migration step to the entrypoint/init job, or document clearly that `npx knex migrate:latest` must be run before first container start.
+**Status:** Fixed. The container now runs `node dist/entrypoint.js`, which executes database migrations (knex over the compiled `dist/db/migrations/*.js`) before booting the server. On migration failure the container exits non-zero so orchestrators surface the breakage instead of serving a schema-less app. `knex` was moved to production dependencies so the runtime image includes it. Serverless deployments (no persistent boot step) run migrations once via `npm --prefix api run migrate:latest` — documented in the Deployment wiki page.
 
 ---
 

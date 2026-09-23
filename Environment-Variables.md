@@ -338,11 +338,21 @@ This is the **project reference hub** — it doesn't compile directly but refere
 | `JWT_SECRET` | JWT signing secret | — | ✅ Yes |
 | `JWT_EXPIRES_IN` | Token time-to-live | `24h` | No |
 | `CORS_ORIGIN` | Allowed CORS origin | `*` | No |
-| `ALLOWED_HOSTS` | Declared allowed hosts list | `localhost` | No |
-| `ENCRYPTION_KEY` | Declared encryption key | `secret-key` | No |
+| `HOST_ADDRESS` | Allowed frontend host for the host-check middleware | `localhost:5173` | No |
+| `ALLOWED_HOSTS` | Extra comma-separated hostnames the API may serve (custom domains, reverse proxies) | — (unset) | No |
+| `RENDER_EXTERNAL_HOSTNAME` | Render.com-injected hostname; auto-added to the host allowlist | auto | No |
+| `PWD_SECRET` | Secret for AES-256-GCM credential encryption at rest | (required) | Yes |
+| `DB_POOL_MAX` | PostgreSQL pool ceiling (scalability tunable) | `20` | No |
+| `DB_POOL_IDLE_TIMEOUT_MS` | Idle client recycling window | `30000` | No |
+| `POLL_INTERVAL_SEC` | Background mail-poller cadence | `120` | No |
+| `POLL_MAX_USERS_PER_CYCLE` | Users checked per poll cycle (fair rotation) | `25` | No |
+| `POLL_ACCOUNT_TIMEOUT_SEC` | Per-account mail-server check timeout | `15` | No |
+| `POLL_IMMEDIATE_DEBOUNCE_SEC` | Debounce for login/reconnect-triggered polls | `20` | No |
+| `ENABLE_WEBSOCKET` | Enable/disable the WebSocket server (`true`/`false`) | `true` | No |
+| `ENABLE_MAIL_POLLER` | Enable/disable the background mail poller (`true`/`false`) | `true` | No |
+| `RUN_SERVERLESS` | Force serverless (`1`) or persistent (`0`) boot mode | auto-detect | No |
 | `API_PORT` | Host port mapped to container port `3001` | `3001` | No |
 
-> ⚠️ **Configuration Alignment Issue:** The API runtime config parser (`config.ts`) expects `PWD_SECRET` and `HOST_ADDRESS`, but `docker-compose.prod.yml` currently provides `ENCRYPTION_KEY` and `ALLOWED_HOSTS` instead. These variable names are **not consumed** by the current API config schema. Ensure your compose file uses the correct variable names, or update the API config parser.
 
 #### Database Service (PostgreSQL)
 
@@ -556,14 +566,15 @@ Browser
 
 ---
 
-## 11. Known Configuration Issues
+## 11. Known Configuration Notes
 
-| Issue | Detail | Impact |
+| Note | Detail | Impact |
 |---|---|---|
-| **`.env.example` casing mismatch** | Documents `jwtCookieExpiresIn` but runtime expects `JWT_COOKIE_EXPIRES_IN` | Cookie expiry may use default instead of configured value |
-| **Compose variable name mismatch** | `docker-compose.prod.yml` uses `ENCRYPTION_KEY` and `ALLOWED_HOSTS`, but API expects `PWD_SECRET` and `HOST_ADDRESS` | Encryption and host checking won't work with default compose file |
+| **`.env.example` casing mismatch** | Documents `jwtCookieExpiresIn` in comments but runtime expects `JWT_COOKIE_EXPIRES_IN` | Cookie expiry may use default instead of configured value |
+| **Compose alignment resolved** | `docker-compose.prod.yml` now uses API-native names (`HOST_ADDRESS`, `PWD_SECRET`, `ALLOWED_HOSTS`) plus all scalability tunables (`DB_POOL_MAX`, `POLL_*`, `ENABLE_*`) | Default compose file works without edits |
 | **No root `.env.example`** | Frontend has no `.env.example` template | First-time contributors may not know about Vite env variables |
 | **Refresh token variables unused** | `JWT_REFRESH_SECRET` and `JWT_REFRESH_EXPIRES_IN` are documented but not consumed by code | No impact currently — future feature |
+| **Serverless env loading** | `dotenv-safe` only runs when both `.env` and `.env.example` exist locally; serverless platforms supply env vars from their dashboards into the same zod-validated schema | Serverless cold starts no longer crash on missing local `.env` |
 
 ---
 

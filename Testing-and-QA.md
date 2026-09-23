@@ -48,6 +48,8 @@ Primary references:
 | `npm run test:phase3` | API validation/service tests |
 | `npm run test:phase4` | API route-isolation tests |
 | `npm run test:phase5` | Regression/stability suites |
+| `npm run test:phase6` | Frontend cache-config/older-mail ID logic + API inbox logic |
+| `npm run test:phase7` | API deployment/scalability logic (cache-limit clamping, serverless detection, poller round-robin, older-pull detection, entrypoint guards) |
 | `npm run test:all:phases` | Run all phases in order |
 
 ### Coverage commands
@@ -102,6 +104,8 @@ The current implemented baseline includes:
 - API phase 5/6 regression suites and frontend phase 5 regression tests
 - Browser-safe HTML email sanitization and local CKEditor emoji definitions
 - Offline flag queue recovery, WebSocket ACK handling, and persisted unread state
+- Frontend phase 6 cache-config and older-mail ID-resolution logic
+- API phase 7 deployment/scalability logic (155 tests total across both suites: frontend 54, API 101)
 
 ## Authentication regression coverage
 

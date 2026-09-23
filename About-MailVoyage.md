@@ -385,8 +385,8 @@ We believe in being honest about where we are. These are current limitations:
 | Browser-level notification/update coverage is incomplete | Permission denial, stale tabs, and mobile browser behavior need coverage | 🟡 Ongoing expansion |
 | Test coverage breadth still expanding | Baseline suites exist, but not all contexts/services/routes are covered yet | 🟡 Ongoing expansion |
 | POP3 loses metadata | Fallback to POP3 loses folders, flags, UIDs | By design — IMAP is preferred |
-| Cache stores latest N emails only | Older emails pruned from cache (still on mail server) | Will add configurable limits |
-| 19 Knex migrations not consolidated | Fresh installs have many migration files | Consolidation plan exists in TODO.md |
+| Cache stores latest N emails only | Older emails pruned from the server cache (still on mail server) | Configurable per user (5–100) in Settings → Data Management; lowering the limit shows a confirmation dialog with the exact removal count before evicting |
+| 20 Knex migrations not consolidated | Fresh installs have many migration files | Consolidation plan exists in TODO.md |
 | No mobile-native app | Web-only for now | PWA planned |
 | Solo developer currently | Bus factor = 1 | Actively seeking contributors |
 

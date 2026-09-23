@@ -390,13 +390,17 @@ All files under `src/components/`:
 
 | Method | Path | Controller Function | Behavior |
 |---|---|---|---|
-| `GET` | `/api/inbox/cached` | `getCachedMails` | Read from PostgreSQL `inbox_cache` |
+| `GET` | `/api/inbox/cached` | `getCachedMails` | Read from PostgreSQL `inbox_cache` (bounded by the user's cache limit) |
 | `GET` | `/api/inbox/fetch` | `fetchMails` | Fetch directly from IMAP/POP3 |
-| `POST` | `/api/inbox/sync` | `syncInbox` | Fetch + cache + signal |
+| `POST` | `/api/inbox/sync` | `syncInbox` | Fetch + cache + signal; "load older" requests (IMAP `beforeUid` / POP3 `page > 1`) are transit-only — returned for client-side Dexie storage, never written to `inbox_cache` |
+| `GET` | `/api/inbox/status` | `getMailboxStatus` | Lightweight new-mail check (UIDNEXT/messages or POP3 STAT — no message download) |
 | `POST` | `/api/inbox/search` | `searchOnServer` | IMAP server-side search (no cache write) |
+| `POST` | `/api/inbox/flag-updates` | `applyFlagUpdates` | Batched read/star updates with idempotent ACKs; also mirrors flags to IMAP |
+| `GET` | `/api/inbox/batch-status/:batchId` | `getFlagBatchStatus` | Idempotency lookup for flag batches |
 | `GET` | `/api/inbox/accounts` | `getInboxAccounts` | Account list for inbox |
-| `GET` | `/api/inbox/settings` | `getSettings` | Read user settings |
-| `PUT` | `/api/inbox/settings` | `updateSettings` | Write settings + signal |
+| `GET` | `/api/inbox/settings` | `getSettings` | Read user settings (cache limit) |
+| `PUT` | `/api/inbox/settings` | `updateSettings` | Write settings; lowering the limit evicts oldest cached mails immediately + signal |
+| `GET` | `/api/inbox/settings/preview-eviction` | `previewEviction` | Predicts how many cached mails a lower limit would remove |
 
 
 ---
@@ -430,6 +434,11 @@ All files under `src/components/`:
 | `20251128090347_create_sent_mails_table.ts` | `sent_mails` table |
 | `20260209000000_create_inbox_cache_and_user_settings.ts` | `inbox_cache` + `user_settings` |
 | `20260211000000_create_sync_tracking.ts` | `sync_tracking` table |
+| `20260212000000_create_auth_rate_limit_state.ts` | `auth_rate_limit_state` table |
+| `20260513000000_create_processed_flag_batches.ts` | `processed_flag_batches` idempotency table |
+| `20260513000001_add_session_version_to_users.ts` | `session_version` on users |
+| `20260514000000_add_flag_updated_at_to_inbox_cache.ts` | `flag_updated_at` on inbox_cache |
+| `20260923000000_add_inbox_cache_user_mailbox_date_index.ts` | `(user_id, mailbox, date)` index for the all-accounts login-path query |
 
 #### Model File
 
@@ -705,12 +714,16 @@ Encrypt before Dexie upsert, decrypt on read — all in `src/lib/db.ts`
 
 The API includes a background mail poller for users with active WebSocket connections:
 
-- Polls every 120 seconds, with at most 10 users processed concurrently.
+- Polls every `POLL_INTERVAL_SEC` seconds (default 120), checking up to `POLL_MAX_USERS_PER_CYCLE` users (default 25) per cycle through a **fair round-robin rotation** — every connected user is checked within ceil(total/cap) cycles regardless of scale.
+- Processes users through a bounded worker pool (5 parallel mail-server connections max) to respect provider rate limits.
 - Checks IMAP mailbox counts and POP3 message counts for newly arriving mail.
-- Uses a 15-second per-account timeout and skips repeatedly failing accounts for three cycles.
+- Uses a per-account timeout (`POLL_ACCOUNT_TIMEOUT_SEC`, default 15s) and skips repeatedly failing accounts for three cycles.
+- Login/reconnect-triggered immediate polls are debounced per user (`POLL_IMMEDIATE_DEBOUNCE_SEC`, default 20s) to absorb reconnect storms.
+- Reads each user's own cache-limit setting (`user_settings.inbox_cache_limit`) — never a fixed value — so poller-triggered syncs apply the same retention bound as manual syncs.
 - Decrypts stored account credentials through the server credential-encryption helper.
 - Signals new-mail events over WebSocket and then uses the normal inbox sync path.
-- Cleans per-user polling state when a WebSocket disconnects.
+- Cleans per-user polling state (including pending debounced polls) when a WebSocket disconnects.
+- Can be disabled entirely with `ENABLE_MAIL_POLLER=false` (e.g. CPU-limited free tiers); users then fetch new mail via the manual Sync button.
 
 The frontend complements this with `ServerStatusContext` and `ServerStatusOverlay`. After repeated backend failures, the UI pauses sync, shows the HTTP/network status, permits minimization and manual retry, and retries validation every 60 seconds. Dedicated offline, not-found, and server-error routes provide structured failure pages.
 
@@ -820,10 +833,10 @@ This codebase is intentionally **local-first** to reduce backend traffic and ser
 
 ### 8.3 Limits & Pruning Summary
 
-| Layer | Limit Source | Pruning Behavior |
+| Layer | Limit Source | Behavior |
 |---|---|---|
-| **PostgreSQL `inbox_cache`** | `user_settings.inbox_cache_limit` (default: 15) | Delete older rows outside top N by date |
-| **Dexie `inboxMails`** | `localStorage` `inbox_cache_limit` (default: 15) | `trimInboxToLimit()` per account after sync |
+| **PostgreSQL `inbox_cache`** | `user_settings.inbox_cache_limit` (default: 15, range 5–100) | Enforced on every sync (delete older rows outside top N by date); lowering the limit evicts immediately |
+| **Dexie `inboxMails`** | Per-user cache limit for server-cached mails | Server-cached mails mirror the user's limit; **"load older" mails fetched beyond the window are stored client-only** (they are never persisted to `inbox_cache`), so local history browsing does not inflate the server cache |
 | **Dexie stale encrypted items** | Decryption validation | Undecryptable rows removed on read path |
 | **Offline queue** | Availability and processing success | Successful replay removes queue items |
 
@@ -867,9 +880,12 @@ This codebase is intentionally **local-first** to reduce backend traffic and ser
 | 3 | Security middleware stack is solid for auth/validation/host filtering, but **Helmet.js is not yet included** |
 | 4 | **Refresh-token rotation is not currently active** — access-token-only flow is used, This Action was intentionally implemented for security purpose to login into account as a mandatory rather storing tokens and rotating skips the login sometimes and need to apply few more rule to re-login |
 | 5 | Legacy DB connector file exists at `api/src/db.ts`, while active runtime path uses `api/src/db/index.ts` |
-| 6 | Migration history has 19 files — consolidation plan exists in `api/TODO.md` but is not yet executed |
-| 7 | Test coverage is still in development |
+| 6 | Migration history has 20 files — consolidation plan exists in `api/TODO.md` but is not yet executed |
+| 7 | Test coverage: 155 tests across 7 phases (frontend 54, API 101), including deployment/scalability logic (phase 6–7 suites) |
 | 8 | CSP and persisted auth rate limiting are implemented; Helmet.js and general CSRF middleware remain possible defense-in-depth improvements |
+| 9 | The container entrypoint (`api/src/entrypoint.ts`) runs migrations at startup before serving; serverless deployments run migrations once via `npm --prefix api run migrate:latest` since there is no persistent boot step |
+| 10 | Serverless runtimes (Vercel, Netlify, AWS Lambda, GCP, Azure) are auto-detected at boot; the WebSocket server and mail poller are skipped in that mode and clients fall back to manual sync + REST flag updates |
+| 11 | The host allowlist (`hostCheck`) supports `ALLOWED_HOSTS`, `RENDER_EXTERNAL_HOSTNAME`, and `VERCEL_URL` in addition to `localhost`/`HOST_ADDRESS`, so cloud deployments work without code changes |
 
 ---
 

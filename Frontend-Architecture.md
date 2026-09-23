@@ -839,7 +839,7 @@ React Component (Page / Context)
 | `apiFetch.ts` | `apiFetch()` | All pages making API calls |
 | `crypto.ts` | `encryptData()`, `decryptData()`, `encryptMailRecord()`, `decryptMailRecord()`, `hashSHA256()` | `db.ts`, `ForgotPasswordPage.tsx` |
 | `dataSync.ts` | `fetchAll()`, `fetchDraftsCount()`, sync helpers | `DashboardPage.tsx`, contexts |
-| `db.ts` | Dexie stores, `upsertInboxMails()`, `upsertSentMails()`, `trimInboxToLimit()`, draft helpers | Contexts, pages, sync engines |
+| `db.ts` | Dexie stores, `upsertInboxMails()`, `upsertSentMails()`, draft helpers (`trimInboxToLimit()` is a retained no-op — server-cached mails mirror the user's limit, and older-mail history is client-only by design) | Contexts, pages, sync engines |
 | `deltaSync.ts` | `DeltaSyncManager` class, `syncSentMailsOnly()` | `SyncContext.tsx` |
 | `emailStyles.ts` | `sanitizeHtml()`, `getEmailStyles()`, attachment helpers | `EmailPage.tsx`, `ComposePage.tsx` |
 | `mockData.ts` | Mock email generators | Development only |

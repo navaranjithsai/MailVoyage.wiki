@@ -37,8 +37,10 @@ MailVoyage brings multiple mail accounts into one browser-based workspace. Its l
 - All delete, archive, star, read/unread, and label actions are **local-only** — they never modify your original mailbox on the mail server.
 - Sensitive data is protected with **AES-256-GCM client-side encryption** (Web Crypto API) before being stored in IndexedDB.
 - Supports **IMAP** (recommended, rich features) and **POP3** (fallback).
-- Real-time updates via WebSockets.
-- Deployment options include Docker, Docker Compose, and Vercel with documented serverless limitations.
+- Real-time updates via WebSockets, with automatic fallback to manual sync when unavailable.
+- **Per-user cache limits** — each user chooses how many mails are cached per account (5–100); the server enforces the bound on every sync, and browsing history beyond the window stores older mails **client-side only**.
+- Deployment options include Docker, Docker Compose, any cloud/VPS host, and serverless platforms (Vercel, Netlify, AWS Lambda, GCP, Azure) — the API auto-detects its runtime and adapts.
+- Built to scale from a single user to many concurrent users: fair round-robin mail polling, bounded mail-server connections, and a tunable database pool.
 
 **Latest public release:** [![Latest release](https://img.shields.io/github/v/tag/navaranjithsai/MailVoyage?sort=semver&label=Latest%20release)](https://github.com/navaranjithsai/MailVoyage/tags)
 
@@ -135,8 +137,10 @@ docker compose -f docker-compose.prod.yml up -d
 
 - Quick suite: `npm run test`
 - Interactive selector: `npm run test:ui`
-- Phase suites: `npm run test:phase1` ... `npm run test:phase5`
+- Phase suites: `npm run test:phase1` ... `npm run test:phase7`
 - Full phases: `npm run test:all:phases`
+
+Phases 6–7 cover frontend cache-config / older-mail ID logic and deployment/scalability logic (cache-limit clamping, serverless detection, poller round-robin, older-pull detection).
 
 For complete local + CI testing instructions, use [[Testing & QA|Testing-and-QA]].
 

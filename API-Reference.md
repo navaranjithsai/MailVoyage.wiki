@@ -1133,7 +1133,7 @@ The API reference follows the latest public release tag shown on [[Home|Home]]. 
 | Aspect | Detail |
 |---|---|
 | **Auth** | ✅ Yes |
-| **Service** | `inbox.service.syncInbox()` + `signaling.signalInboxSyncComplete()` |
+| **Service** | `inbox.service.syncInbox()` |
 
 **Request Body:**
 
@@ -1142,8 +1142,15 @@ The API reference follows the latest public release tag shown on [[Home|Home]]. 
 | `accountCode` | `string` | ✅ Yes |
 | `mailbox` | `string` | Optional |
 | `limit` | `number` | Optional |
-| `sinceUid` | `number` | Optional |
-| `page` | `number` | Optional |
+| `sinceUid` | `number` | Optional — incremental sync (UIDs greater than this) |
+| `beforeUid` | `number` | Optional — "load older" cursor (UIDs below this); marks the request as an **older pull** |
+| `page` | `number` | Optional — POP3 pagination; `page > 1` without `beforeUid` also marks an older pull |
+
+**Behavior notes:**
+
+- **Regular sync** (`sinceUid` or nothing): fetched mails are persisted to `inbox_cache` (bounded by the user's cache-limit setting) and a WebSocket `inbox_sync_complete` signal is broadcast to the user's connected tabs.
+- **Older pull** (`beforeUid`, or POP3 `page > 1`): mails are returned **transit-only** — the client stores them in its local IndexedDB (Dexie), and the server cache is neither written nor signaled. Each mail carries a synthetic `local:{accountCode}:{uid}` id so the client can key them without a server-cache DB id.
+- Per-account sync mutex: concurrent syncs for the same account+mailbox share one in-flight operation instead of opening competing IMAP/POP3 sessions.
 
 **Response:**
 
@@ -1158,6 +1165,68 @@ The API reference follows the latest public release tag shown on [[Home|Home]]. 
     "source": "server"
   }
 }
+```
+
+`cached` is `0` for older pulls (nothing was written server-side).
+
+---
+
+### `GET /api/inbox/status`
+
+| Aspect | Detail |
+|---|---|
+| **Auth** | ✅ Yes |
+| **Service** | `inbox.service.checkMailboxStatus()` |
+| **Note** | Lightweight "is there new mail?" probe — IMAP STATUS (UIDNEXT/messages) or POP3 STAT. Downloads no message bodies. |
+
+**Query:** `?accountCode=XXX&mailbox=INBOX`
+
+**Response:**
+
+```json
+{
+  "success": true,
+  "data": {
+    "highestUid": 482,
+    "totalOnServer": 120,
+    "protocol": "IMAP"
+  }
+}
+```
+
+---
+
+### `POST /api/inbox/flag-updates`
+
+| Aspect | Detail |
+|---|---|
+| **Auth** | ✅ Yes |
+| **Service** | `inbox.service.applyFlagUpdates()` |
+| **Note** | Batched read/star updates with idempotent ACKs (processed batches are remembered in `processed_flag_batches`). Accepted updates are also mirrored to the IMAP server where the protocol supports it. |
+
+**Request Body:**
+
+| Field | Type | Required |
+|---|---|---|
+| `batchId` | `string` | ✅ Yes |
+| `updates` | `Array<{ cacheId, isRead?, isStarred? }>` | ✅ Yes (non-empty) |
+
+**Response:** the ACK payload (`acceptedIds`, `rejectedIds`, `batchId`, `timestamp`). Replays of the same `batchId` return the original ACK without reapplying.
+
+---
+
+### `GET /api/inbox/batch-status/:batchId`
+
+| Aspect | Detail |
+|---|---|
+| **Auth** | ✅ Yes |
+| **Service** | `inbox.service.getFlagBatchStatus()` |
+| **Note** | Idempotency lookup — used to confirm a flag batch was already applied after a reconnect. |
+
+**Response:**
+
+```json
+{ "success": true, "applied": true, "ack": { "...": "original ACK payload" } }
 ```
 
 ---
@@ -1247,13 +1316,19 @@ The API reference follows the latest public release tag shown on [[Home|Home]]. 
 | Aspect | Detail |
 |---|---|
 | **Auth** | ✅ Yes |
-| **Service** | `inbox.service.setUserSetting()` + `signaling.signalSettingsUpdated()` |
+| **Service** | `inbox.service.setUserSetting()` + `inbox.service.enforceCacheLimit()` + `signaling.signalSettingsUpdated()` |
 
 **Request Body:**
 
 | Field | Type | Required |
 |---|---|---|
-| `inboxCacheLimit` | `number` | Optional |
+| `inboxCacheLimit` | `number` | Optional (clamped to 5–100) |
+
+**Behavior notes:**
+
+- The limit is a **per-user preference**; every sync path reads this value.
+- **Decreasing** the limit evicts the oldest cached mails beyond the new bound immediately (per account), keeping the server cache at the user's chosen size.
+- A WebSocket `settings_updated` signal tells connected tabs to re-read the setting.
 
 **Response:**
 
@@ -1261,6 +1336,30 @@ The API reference follows the latest public release tag shown on [[Home|Home]]. 
 {
   "success": true,
   "message": "Settings updated"
+}
+```
+
+---
+
+### `GET /api/inbox/settings/preview-eviction`
+
+| Aspect | Detail |
+|---|---|
+| **Auth** | ✅ Yes |
+| **Service** | `inbox.service.countEvictableForLimit()` |
+| **Note** | Predictive count used by the Settings confirm dialog: "approximately N mails will be removed" when lowering the cache limit. |
+
+**Query:** `?limit=N`
+
+**Response:**
+
+```json
+{
+  "success": true,
+  "data": {
+    "newLimit": 10,
+    "mailsToBeRemoved": 5
+  }
 }
 ```
 

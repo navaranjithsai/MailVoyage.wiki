@@ -1,103 +1,102 @@
 # Screenshots
 
-This page is the visual index for MailVoyage UI screenshots.
+Visual index of the MailVoyage UI. Each section documents a screen or flow,
+what it demonstrates, and where to find the related technical details.
 
 ## Folder Layout
 
 ```text
 Screenshots/
-  Auth/
-  Dashboard/
-  Inbox/
-  Email-View/
-  Compose/
-  Drafts/
-  Sent/
-  Search/
-  Settings/
-  Mobile/
-  Theme-Light/
-  Theme-Dark/
-  Offline-Sync/
-  Notifications/
-  Errors/
-  Deployment/
+  Auth/          — sign-in, registration, password reset flows
+  Dashboard/     — post-login overview and stats
+  Inbox/         — inbox list, filters, load-older flow
+  Email-View/    — message reading experience
+  Compose/       — compose and account selection
+  Drafts/        — local draft management
+  Sent/          — sent-mail history
+  Search/        — local and progressive server search
+  Settings/      — account management and preferences
+  Mobile/        — responsive layout captures
+  Theme-Light/   — light theme captures
+  Theme-Dark/    — dark theme captures
+  Offline-Sync/  — offline states and sync indicators
+  Notifications/ — desktop notification and banner states
+  Errors/        — error and fallback pages (offline, 404, server error)
+  Deployment/    — deployment and operations captures
 ```
 
-## Current Uploads
+## Auth
 
-### Dashboard
+The authentication flow covers login, registration, and password reset.
+Reset uses a two-request OTP flow with browser-tab-bound challenges —
+see [[System Overview|System-Overview]] (§3.4 Authentication Flow) for the
+token and cookie details.
 
-- Dashboard Main
+| Screen | Image |
+|---|---|
+| Login | ![Login](Screenshots/Auth/login-page.png) |
+| Register | ![Register](Screenshots/Auth/register-page.png) |
+| Forgot Password | ![Forgot Password](Screenshots/Auth/forgotpassword-page.png) |
 
-![Dashboard Main](Screenshots/Dashboard/dashboard-page.png)
+## Dashboard
 
-- Dashboard View 2
+The landing view after sign-in: account overview, unread/sent counts,
+storage usage, and sync status (real-time vs manual). Data renders from
+the encrypted local Dexie cache — see [[System Overview|System-Overview]]
+(§7 Local-Only Operations Philosophy).
 
-![Dashboard View 2](Screenshots/Dashboard/dashboard-page-2.png)
+| Screen | Image |
+|---|---|
+| Dashboard — overview and stats | ![Dashboard overview](Screenshots/Dashboard/dashboard-page.png) |
+| Dashboard — sync and storage panels | ![Dashboard sync panels](Screenshots/Dashboard/dashboard-page-2.png) |
+| Dashboard — recent activity | ![Dashboard recent activity](Screenshots/Dashboard/dashboard-page-3.png) |
 
-- Dashboard View 3
+## Compose
 
-![Dashboard View 3](Screenshots/Dashboard/dashboard-page-3.png)
+The compose page supports rich text (CKEditor), attachments, priority
+settings, and per-account sending. Outgoing mail goes through the SMTP
+path described in [[System Overview|System-Overview]] (§3.6 Email Sending
+Flow).
 
-### Auth
+| Screen | Image |
+|---|---|
+| Compose — editor and options | ![Compose main](Screenshots/Compose/compose-page.png) |
+| Compose — account picker | ![Compose choose account](Screenshots/Compose/compose-choose-account.png) |
 
-- Login
+## Settings
 
-![Login](Screenshots/Auth/login-page.png)
+Account management for IMAP/POP3 incoming accounts and SMTP-only accounts.
+Connection testing, autoconfig, and manual setup are all available here.
+The Data Management section holds the **per-user inbox cache limit**
+slider (5–100) with a destructive confirmation when lowering the value —
+see [[System Overview|System-Overview]] (§8.3 Limits & Pruning Summary).
 
-- Register
+| Screen | Image |
+|---|---|
+| Settings — main sections | ![Settings main](Screenshots/Settings/settings.png) |
+| Settings — email accounts list | ![Email accounts list](Screenshots/Settings/settings-emailaccounts.png) |
+| Settings — connection test (success) | ![Email test success](Screenshots/Settings/settings-emailtest.png) |
+| Settings — connection test (failure) | ![Email test failure](Screenshots/Settings/settings-email-failedtest.png) |
+| Settings — add account (autoconfig) | ![Add account autoconfig](Screenshots/Settings/settings-autoconfig-account.png) |
+| Settings — add account (manual) | ![Add account manual](Screenshots/Settings/settings-addmanual-account.png) |
+| Settings — add SMTP-only account | ![Add SMTP account](Screenshots/Settings/settings-addsmtp-account.png) |
 
-![Register](Screenshots/Auth/register-page.png)
+## Sent
 
-- Forgot Password
+Sent-mail history, served from the `sent_mails` table through the local
+Dexie cache.
 
-![Forgot Password](Screenshots/Auth/forgotpassword-page.png)
+| Screen | Image |
+|---|---|
+| Sent — mail history | ![Sent page](Screenshots/Sent/sentpage.png) |
 
-### Compose
+## Adding New Screenshots
 
-- Compose Main
+1. Drop the capture into the matching folder above (PNG preferred).
+2. Add a row to that section's table with a one-line description of what
+   the screen demonstrates.
+3. Where relevant, link the technical wiki page that explains the
+   behavior shown (System Overview, Frontend Architecture, etc.).
 
-![Compose Main](Screenshots/Compose/compose-page.png)
-
-- Compose Choose Account
-
-![Compose Choose Account](Screenshots/Compose/compose-choose-account.png)
-
-### Settings
-
-- Settings Main
-
-![Settings Main](Screenshots/Settings/settings.png)
-
-- Settings Email Accounts List
-
-![Settings Email Accounts List](Screenshots/Settings/settings-emailaccounts.png)
-
-- Settings Email Test Dialog
-
-![Settings Email Test Dialog](Screenshots/Settings/settings-emailtest.png)
-
-- Settings Email Failed Test State
-
-![Settings Email Failed Test State](Screenshots/Settings/settings-email-failedtest.png)
-
-- Settings Add Account (Auto Config)
-
-![Settings Add Account (Auto Config)](Screenshots/Settings/settings-autoconfig-account.png)
-
-- Settings Add Account (Manual Setup)
-
-![Settings Add Account (Manual Setup)](Screenshots/Settings/settings-addmanual-account.png)
-
-- Settings Add SMTP Only
-
-![Settings Add SMTP Only](Screenshots/Settings/settings-addsmtp-account.png)
-
-### Sent
-
-- Sent Page Main
-
-![Sent Page Main](Screenshots/Sent/sentpage.png)
-
-Add future screenshots directly into the matching folder and this page can stay as a clean visual index.
+Keep filenames descriptive (`settings-data-management.png` rather than
+`settings2.png`) so the index stays readable.

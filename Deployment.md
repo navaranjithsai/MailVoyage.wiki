@@ -102,15 +102,20 @@ STOPSIGNAL SIGQUIT
 FROM cgr.dev/chainguard/node:latest-dev AS deps
 WORKDIR /app
 COPY package*.json ./
-RUN npm ci && npm cache clean --force
+RUN npm ci --ignore-scripts \
+    && npm rebuild bcrypt \
+    && npm cache clean --force
 ```
 
-Same pattern as frontend — deterministic install with cache cleanup.
+| Line | What It Does |
+|---|---|
+| `npm ci --ignore-scripts` | Deterministic install with install-scripts disabled (supply-chain hardening) |
+| `npm rebuild bcrypt` | Rebuilds bcrypt's native binding (`node-gyp-build`) so the prebuilt binary links correctly on Chainguard/musl — other packages stay script-less |
 
 #### Stage 2: Build
 
 ```dockerfile
-FROM cgr.dev/chainguard/node:latest-dev AS build
+FROM cgr.dev/chainguard/node:latest-dev AS builder
 WORKDIR /app
 COPY --from=deps /app/node_modules ./node_modules
 COPY . .
@@ -120,7 +125,7 @@ RUN npm run build:only
 | Line | What It Does |
 |---|---|
 | `COPY . .` | Copies full API source |
-| `RUN npm run build:only` | TypeScript compilation only — migrations are not run while the image is built |
+| `RUN npm run build:only` | TypeScript compilation only — migrations are not run while the image is built (no database at build time). **tsc compiles the app AND the `.ts` migrations to `dist/`** (`dist/db/migrations/*.js`), so the runtime image needs no TypeScript tooling |
 
 #### Stage 3: Runtime (Distroless)
 
@@ -128,21 +133,26 @@ RUN npm run build:only
 FROM cgr.dev/chainguard/node:latest
 ENV NODE_ENV=production
 WORKDIR /app
-COPY --from=build /app/dist ./dist
-COPY --from=build /app/node_modules ./node_modules
-COPY --from=build /app/package.json ./
+COPY --from=builder /app/dist ./dist
+COPY --from=deps /app/node_modules ./node_modules
+COPY --from=builder /app/package.json ./
+ARG APP_VERSION=latest
+LABEL org.opencontainers.image.version="${APP_VERSION}"
 ARG PORT=3001
 ENV PORT=${PORT}
 EXPOSE ${PORT}
-ENTRYPOINT ["node", "dist/index.js"]
+HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
+  CMD ["node", "-e", "fetch('http://localhost:'+(process.env.PORT||3001)+'/health')..."]
+CMD ["node", "dist/entrypoint.js"]
 ```
 
 | Line | What It Does |
 |---|---|
 | `FROM ...node:latest` | **Distroless** Chainguard image — no shell, no package manager, minimal attack surface |
-| `COPY ... dist, node_modules, package.json` | Only runtime artifacts — no source code in production image |
-| `ARG PORT=3001` / `ENV PORT` | Configurable API port with default 3001 |
-| `ENTRYPOINT ["node", "dist/index.js"]` | Runs compiled server directly; run migrations separately before first startup because the image bypasses the npm `start` script |
+| `COPY ... dist, node_modules, package.json` | Only runtime artifacts — no source code in production image. `knex` is a production dependency, so the normal install covers migration tooling |
+| `ARG APP_VERSION` + `LABEL ...version` | Version stamp (CI passes the release tag) — visible via `docker inspect` for self-hosters |
+| `HEALTHCHECK ...` | Probes `/health` (pure liveness — no DB/mail dependency) with a start period that gives migrations time to finish |
+| `CMD ["node", "dist/entrypoint.js"]` | **Entrypoint runs migrations first** (knex over the compiled `dist/db/migrations/*.js`), then boots the server. On migration failure it exits non-zero so orchestrators surface the breakage instead of serving a schema-less app |
 
 
 ---
@@ -173,18 +183,24 @@ ENTRYPOINT ["node", "dist/index.js"]
 
 **API Environment Variables in Compose:**
 
-| Variable | Value in Compose | Expected by API Config |
+| Variable | Value in Compose | Purpose |
 |---|---|---|
-| `NODE_ENV` | `production` | ✅ Matches |
-| `PORT` | `3001` | ✅ Matches |
-| `DATABASE_URL` | `postgresql://...` | ✅ Matches |
-| `JWT_SECRET` | (set by user) | ✅ Matches |
-| `JWT_EXPIRES_IN` | `24h` | ✅ Matches |
-| `CORS_ORIGIN` | `*` | ✅ Matches |
-| `ALLOWED_HOSTS` | `localhost` | ⚠️ API expects `HOST_ADDRESS` |
-| `ENCRYPTION_KEY` | `secret-key` | ⚠️ API expects `PWD_SECRET` |
+| `NODE_ENV` | `production` | Runtime mode |
+| `PORT` | `3001` | API listen port |
+| `DATABASE_URL` | `postgresql://...` | Postgres connection |
+| `JWT_SECRET` | (set by user) | Token signing secret |
+| `JWT_EXPIRES_IN` | `24h` | Access-token lifetime |
+| `CORS_ORIGIN` | `*` | CORS policy |
+| `HOST_ADDRESS` | `localhost` | Host-allowlist entry |
+| `ALLOWED_HOSTS` | (optional) | Extra hostnames for reverse-proxied/custom-domain deployments |
+| `PWD_SECRET` | (set by user) | Credential encryption secret |
+| `DB_POOL_MAX` | `20` (default) | Postgres pool ceiling |
+| `POLL_INTERVAL_SEC` | `120` (default) | Mail-poller cadence |
+| `POLL_MAX_USERS_PER_CYCLE` | `25` (default) | Users checked per poll cycle (fair rotation) |
+| `ENABLE_WEBSOCKET` | `true` (default) | Set `false` on hosts without socket upgrades |
+| `ENABLE_MAIL_POLLER` | `true` (default) | Set `false` on CPU-limited free tiers |
 
-> ⚠️ **Configuration mismatch still open:** The compose file uses `ALLOWED_HOSTS` and `ENCRYPTION_KEY`, but the API runtime config parser (`config.ts`) expects `HOST_ADDRESS` and `PWD_SECRET`. Correct these names before production deployment.
+> The compose file uses API-native variable names that match the runtime config parser (`api/src/utils/config.ts`) directly — every tunable is overridable from the root `.env` without editing compose.
 
 #### Network: `mailvoyage-network`
 
@@ -284,7 +300,7 @@ docker compose -f docker-compose.prod.yml up -d --build
 
 ---
 
-## 2. Vercel Deployment (Serverless)
+## 2. Serverless Deployment (Vercel, Netlify, AWS Lambda, GCP, Azure)
 
 ### 2.1 How Serverless Works for This Project
 
@@ -293,27 +309,38 @@ docker compose -f docker-compose.prod.yml up -d --build
 The API is designed to work in both **container** and **serverless** modes:
 
 1. The Express app is exported as a **default export** for serverless function import
-2. The HTTP server listener is **conditionally started** — it avoids `server.listen()` when both `NODE_ENV=production` and `VERCEL` environment variable are set
-3. This pattern allows Vercel to bootstrap the Express handler as a serverless function
+2. The HTTP server listener is **conditionally started** — a platform-agnostic `isServerlessRuntime()` detector skips `server.listen()` (plus the WebSocket server and mail poller) when running inside a serverless runtime
+3. Detection reads the standard sentinel variables each provider injects:
+
+| Platform | Detected via |
+|---|---|
+| Vercel | `VERCEL` |
+| Netlify | `NETLIFY` |
+| AWS Lambda | `AWS_LAMBDA_FUNCTION_NAME` / `AWS_EXECUTION_ENV` |
+| Google Cloud Run / Functions | `K_SERVICE` / `FUNCTION_NAME` / `FUNCTION_TARGET` |
+| Azure Functions | `WEBSITE_INSTANCE_ID` / `FUNCTIONS_WORKER_RUNTIME` |
+| Any (generic) | `SERVERLESS=1` |
+| Manual override | `RUN_SERVERLESS=0` forces persistent mode; `RUN_SERVERLESS=1` forces serverless |
 
 ```text
 Serverless mode:
-  Vercel platform → imports Express app → routes requests → returns responses
+  Platform → imports Express app → routes requests per-invocation → returns responses
+  (WebSocket server + mail poller skipped; clients use manual sync + REST flag updates)
 
 Container mode:
-  Node.js → app.listen(PORT) → serves HTTP requests directly
+  Node.js → app.listen(PORT) → serves HTTP directly (WS + poller active)
 ```
 
-### 2.2 Vercel-Specific Configuration
+### 2.2 Frontend Proxy Configuration
 
-| Aspect | Status |
+| File | Purpose |
 |---|---|
-| `vercel.json` | ❌ **Does not exist** in repository |
-| `VERCEL_URL` env | ✅ Referenced in `config.ts` for allowed host computation |
-| `VERCEL` env | ✅ Used in `index.ts` to detect serverless mode |
-| README deployment notes | ✅ Mentions Vercel as deployment option |
+| `vercel.json` | ✅ Ships in the repo — rewrites `/api/:path*` to `${API_BASE_URL}/api/:path*`, so the frontend on Vercel can proxy to an API hosted anywhere (set `API_BASE_URL` in the Vercel dashboard) |
+| `netlify.toml` | ✅ Ships in the repo — same `/api` proxy (200-status rewrite) plus SPA fallback and build settings |
+| `VERCEL_URL` env | ✅ Referenced in `config.ts` for allowed-host computation |
+| `RENDER_EXTERNAL_HOSTNAME` env | ✅ Auto-added to the host allowlist on Render |
 
-> **Note:** Without `vercel.json`, route rewrites and function mapping rely on Vercel's platform defaults and project structure detection.
+> **Note:** In serverless mode there is no persistent boot step, so migrations are NOT run automatically. Run them once from your machine or CI: `npm --prefix api run migrate:latest`.
 
 ### 2.3 Frontend on Vercel
 
@@ -332,13 +359,14 @@ Alternatively, connect the GitHub repo to Vercel with:
 
 ### 2.4 Vercel Deployment Limitations
 
-| Limitation | Impact | Workaround |
+| Limitation | Impact | Mitigation |
 |---|---|---|
-| **No persistent WebSocket support** | Real-time sync via `/ws` is unreliable — serverless functions are not persistent socket hosts | Client has graceful fallback to manual/non-realtime sync (built into architecture) |
-| **Function duration limits** | IMAP/POP3 fetch and parsing can be heavy — may exceed serverless execution windows | Use smaller fetch limits, paginate results |
-| **Cold start latency** | Frequent DB reconnect overhead increases response time vs. always-on containers | Connection pooling, keep-alive headers |
-| **No `vercel.json` routing** | Route rewrites and API function mapping rely on platform defaults | Add `vercel.json` for explicit control (recommended) |
-| **Database connectivity** | PostgreSQL must be externally hosted (e.g., Neon, Supabase, Railway) | Cannot use compose's built-in `db` service |
+| **No persistent WebSocket support** | Serverless functions are not persistent socket hosts — real-time `/ws` sync unavailable | Client auto-falls back to manual sync + REST flag updates (built into architecture); set `ENABLE_WEBSOCKET=false` for explicitness |
+| **No background mail poller** | `setInterval` pollers do not survive per-request invocation | Users fetch new mail via the Sync button; set `ENABLE_MAIL_POLLER=false` for explicitness |
+| **Function duration limits** | IMAP/POP3 fetch and parsing can be heavy — may exceed serverless execution windows (10–60s on free tiers) | The `/api/inbox/status` probe skips heavy syncs when nothing is new; per-account timeouts cap worst-case duration |
+| **Cold start latency** | First request after idle spins up a fresh Node process (~1–3s) | Login-path `/api/inbox/cached` reads are LIMIT-bounded to keep cold payloads small |
+| **Database connectivity** | PostgreSQL must be externally hosted (e.g., Neon, Supabase, Railway) | Cannot use compose's built-in `db` service; point `DATABASE_URL` at the managed instance |
+| **Migrations** | No persistent boot step to run them | Run once from machine/CI: `npm --prefix api run migrate:latest` |
 
 ### 2.5 Recommended Vercel Setup
 
@@ -792,8 +820,9 @@ Error: Forbidden: Host not allowed.
 
 | Symptom | Cause | Fix |
 |---|---|---|
-| Credential decryption fails | Compose uses `ENCRYPTION_KEY`, API expects `PWD_SECRET` | Change compose variable name to `PWD_SECRET` |
-| Host check fails | Compose uses `ALLOWED_HOSTS`, API expects `HOST_ADDRESS` | Change compose variable name to `HOST_ADDRESS` |
+| Host check 403s on a custom domain | Domain missing from the allowlist | Add it to `ALLOWED_HOSTS` (comma-separated) in your compose `.env`; Render (`RENDER_EXTERNAL_HOSTNAME`) and Vercel (`VERCEL_URL`) hosts are auto-allowed |
+| Credential decryption fails | `PWD_SECRET` differs from the one used when accounts were saved | Set the same `PWD_SECRET` used at account creation |
+| Migration failure at container boot | `DATABASE_URL` unreachable or wrong credentials | Fix `DATABASE_URL`; the entrypoint exits non-zero and logs the exact migration error |
 
 ---
 
