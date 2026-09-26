@@ -1296,15 +1296,16 @@ The API reference follows the latest public release tag shown on [[Home|Home]]. 
 | Aspect | Detail |
 |---|---|
 | **Auth** | ✅ Yes |
-| **Service** | `inbox.service.getAllUserSettings()` |
+| **Service** | `inbox.service.getUserInboxCacheLimit()` + `inbox.service.getUserSetting()` |
 
-**Response:**
+**Response:** Returns the inbox cache limit and the email tracker blocker flag.
 
 ```json
 {
   "success": true,
   "data": {
-    "inboxCacheLimit": 15
+    "inboxCacheLimit": 15,
+    "blockTrackers": true
   }
 }
 ```
@@ -1323,12 +1324,14 @@ The API reference follows the latest public release tag shown on [[Home|Home]]. 
 | Field | Type | Required |
 |---|---|---|
 | `inboxCacheLimit` | `number` | Optional (clamped to 5–100) |
+| `blockTrackers` | `boolean` | Optional (stored in `user_settings` under key `block_trackers`) |
 
 **Behavior notes:**
 
 - The limit is a **per-user preference**; every sync path reads this value.
 - **Decreasing** the limit evicts the oldest cached mails beyond the new bound immediately (per account), keeping the server cache at the user's chosen size.
-- A WebSocket `settings_updated` signal tells connected tabs to re-read the setting.
+- `blockTrackers: true` (default) strips open-tracking pixels from incoming mail HTML before render — see [[Privacy & Tracker Blocking|Privacy-and-Tracker-Blocking]].
+- A WebSocket `settings_updated` signal tells connected tabs to re-read the setting (fires for both fields).
 
 **Response:**
 

@@ -38,6 +38,7 @@ MailVoyage brings multiple mail accounts into one browser-based workspace. Its l
 - Sensitive data is protected with **AES-256-GCM client-side encryption** (Web Crypto API) before being stored in IndexedDB.
 - Supports **IMAP** (recommended, rich features) and **POP3** (fallback).
 - Real-time updates via WebSockets, with automatic fallback to manual sync when unavailable.
+- **Email tracker blocking (ON by default)** — invisible open-tracking pixels are stripped from incoming mail before they load, so senders cannot confirm read-state. Toggle in Settings → Privacy; see [[Privacy & Tracker Blocking|Privacy-and-Tracker-Blocking]].
 - **Per-user cache limits** — each user chooses how many mails are cached per account (5–100); the server enforces the bound on every sync, and browsing history beyond the window stores older mails **client-side only**.
 - Deployment options include Docker, Docker Compose, any cloud/VPS host, and serverless platforms (Vercel, Netlify, AWS Lambda, GCP, Azure) — the API auto-detects its runtime and adapts.
 - Built to scale from a single user to many concurrent users: fair round-robin mail polling, bounded mail-server connections, and a tunable database pool.
@@ -61,6 +62,7 @@ Use this index to find the main technical and user documentation.
 | [[API Reference|API-Reference]] | Endpoint list and API behavior |
 | [[Environment Variables|Environment-Variables]] | Runtime and deployment configuration |
 | [[Email Setup|Email-Setup]] | Provider-by-provider IMAP/SMTP setup guide |
+| [[Privacy & Tracker Blocking|Privacy-and-Tracker-Blocking]] | Email tracker blocker, detection heuristics, and the CSP design |
 | [[Deployment|Deployment]] | Docker, Compose, Vercel, CI/CD details |
 | [[Testing & QA|Testing-and-QA]] | Local phase commands, CI profiles, and coverage workflow |
 | [[Screenshots|Screenshots]] | Screenshot upload index and naming guidance |

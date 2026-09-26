@@ -113,6 +113,7 @@ This page documents the design intent and implementation details of the MailVoya
 | `db.ts` | Dexie schema, local DB helper APIs (sent/inbox/drafts/checkpoints/cache) |
 | `deltaSync.ts` | Debounced delta sync manager + checkpoint-aware incremental update logic |
 | `emailStyles.ts` | Shared HTML email styling, sanitizer/render helpers, attachment utilities |
+| `trackerBlocker.ts` | Email tracker pixel detection + HTML scrubbing + preference cache (see [[Privacy & Tracker Blocking|Privacy-and-Tracker-Blocking]]) |
 | `mockData.ts` | Development-only mock email generators/templates |
 | `navigation.ts` | Shared nav/theme options, breakpoints, keyboard shortcuts, helper utils |
 | `serviceWorker.ts` | Service worker registration + offline queue storage/processing/subscription |
@@ -488,7 +489,7 @@ Barrel export — re-exports `Layout`, `Sidebar`, `Flowbar` for clean imports.
 | **Route** | `/email/:id` (Protected) |
 | **API Calls** | `GET /api/sent-mails/thread/:id` (for sent thread detail) |
 | **Components Used** | `AttachmentViewer`, `LoadingSpinner` |
-| **Key Behavior** | Unified single-message view for both inbox and sent contexts. HTML email body sanitization via DOMPurify + styling from `emailStyles.ts`. Integrates `AttachmentViewer` for inline/attached content. |
+| **Key Behavior** | Unified single-message view for both inbox and sent contexts. HTML email body sanitization via DOMPurify + styling from `emailStyles.ts`; tracking pixels stripped before render when the blocker is on, with a yellow "blocked trackers" notice + `/settings` shortcut above the body. Integrates `AttachmentViewer` for inline/attached content. |
 
 ---
 
@@ -842,6 +843,7 @@ React Component (Page / Context)
 | `db.ts` | Dexie stores, `upsertInboxMails()`, `upsertSentMails()`, draft helpers (`trimInboxToLimit()` is a retained no-op — server-cached mails mirror the user's limit, and older-mail history is client-only by design) | Contexts, pages, sync engines |
 | `deltaSync.ts` | `DeltaSyncManager` class, `syncSentMailsOnly()` | `SyncContext.tsx` |
 | `emailStyles.ts` | `sanitizeHtml()`, `getEmailStyles()`, attachment helpers | `EmailPage.tsx`, `ComposePage.tsx` |
+| `trackerBlocker.ts` | `isTrackerUrl()`, `stripTrackersFromHtml()`, `countTrackersInHtml()` | `EmailPage.tsx`, `emailStyles.ts`, `PrivacySettings.tsx` |
 | `mockData.ts` | Mock email generators | Development only |
 | `navigation.ts` | Nav items, theme options, breakpoints, shortcuts | `Layout.tsx`, `Sidebar.tsx`, `Flowbar.tsx` |
 | `serviceWorker.ts` | `registerSW()`, queue APIs, `processOfflineQueue()` | `main.tsx`, `OfflineQueueManager.tsx` |

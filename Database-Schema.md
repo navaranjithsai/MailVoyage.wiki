@@ -92,7 +92,7 @@ production: {
 | `smtp_accounts` | SMTP-only account definitions for sending | ✅ Active |
 | `sent_mails` | Durable sent-mail archive and thread mapping | ✅ Active |
 | `inbox_cache` | Server-side cache of inbox messages per user/account/mailbox (latest N strategy) | ✅ Active |
-| `user_settings` | Key-value settings including inbox cache limit | ✅ Active |
+| `user_settings` | Key-value settings (inbox cache limit, tracker blocker flag, etc.) | ✅ Active |
 | `sync_tracking` | Per-account/per-mailbox sync cursor tracking (last UID, last sync) | ✅ Active |
 
 
@@ -258,6 +258,13 @@ production: {
 ### 4.7 `user_settings`
 
 **Created in:** `20260209000000_create_inbox_cache_and_user_settings.ts`
+
+**Known setting keys:**
+
+| Key | Value shape | Purpose |
+|---|---|---|
+| `inbox_cache_limit` | `"5"`–`"100"` (string) | Per-user inbox cache limit, clamped to 5–100 |
+| `block_trackers` | `"1"` / `"0"` (string) | Email tracker blocker toggle (ON by default). When `"1"`, the client strips open-tracking pixels from mail HTML before render |
 
 | Column | Type | Nullable | Default | Constraints |
 |---|---|---|---|---|

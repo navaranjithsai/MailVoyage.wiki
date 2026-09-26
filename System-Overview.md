@@ -398,8 +398,8 @@ All files under `src/components/`:
 | `POST` | `/api/inbox/flag-updates` | `applyFlagUpdates` | Batched read/star updates with idempotent ACKs; also mirrors flags to IMAP |
 | `GET` | `/api/inbox/batch-status/:batchId` | `getFlagBatchStatus` | Idempotency lookup for flag batches |
 | `GET` | `/api/inbox/accounts` | `getInboxAccounts` | Account list for inbox |
-| `GET` | `/api/inbox/settings` | `getSettings` | Read user settings (cache limit) |
-| `PUT` | `/api/inbox/settings` | `updateSettings` | Write settings; lowering the limit evicts oldest cached mails immediately + signal |
+| `GET` | `/api/inbox/settings` | `getSettings` | Read user settings (cache limit + tracker blocker flag) |
+| `PUT` | `/api/inbox/settings` | `updateSettings` | Write settings; lowering the limit evicts oldest cached mails immediately + signal; `blockTrackers` toggles tracker blocking |
 | `GET` | `/api/inbox/settings/preview-eviction` | `previewEviction` | Predicts how many cached mails a lower limit would remove |
 
 
@@ -814,7 +814,7 @@ This codebase is intentionally **local-first** to reduce backend traffic and ser
 | Aspect | Detail |
 |---|---|
 | **Table** | `inbox_cache` — stores recent normalized messages per user/account/mailbox |
-| **Settings** | `user_settings` — stores `inbox_cache_limit` per user |
+| **Settings** | `user_settings` — stores `inbox_cache_limit` and `block_trackers` per user |
 | **Tracking** | `sync_tracking` — stores `last_uid` for incremental IMAP fetch continuation |
 | **Pruning** | `syncMailsToCache()` deletes old rows beyond limit |
 

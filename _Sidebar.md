@@ -15,6 +15,7 @@
 - [[API Reference|API-Reference]]
 - [[Environment Variables|Environment-Variables]]
 - [[Email Setup|Email-Setup]]
+- [[Privacy & Tracker Blocking|Privacy-and-Tracker-Blocking]]
 - [[Deployment|Deployment]]
 - [[Testing & QA|Testing-and-QA]]
 
