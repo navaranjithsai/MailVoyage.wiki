@@ -375,7 +375,7 @@ production: {
 
 ## 7. Database Design Rationale
 
-The conversation and code align on these database goals:
+The database design follows these goals:
 
 | Goal | How It's Achieved |
 |---|---|
